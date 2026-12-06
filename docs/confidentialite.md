@@ -36,27 +36,53 @@ Ce que tu ajoutes à un voyage est visible des autres participants de ce voyage,
 
 ## Conservation
 
-Les données sont gardées tant que le compte existe. À la suppression du compte, les données
-personnelles et les documents privés sont effacés ; dans les voyages partagés, le participant
-devient « Ancien participant » pour que les comptes du groupe restent justes.
+Les données sont gardées tant que le compte existe.
+
+À la suppression du compte :
+
+- **Effacé** : le compte lui-même (nom, adresse e-mail, empreinte du mot de passe), ses
+  sessions et codes, les identifiants de notification de ses téléphones, ses documents privés,
+  ses dépenses personnelles, ses budgets personnels et ses préférences de notification.
+- **Conservé dans les voyages partagés** : pour que les comptes du groupe restent justes, le
+  participant reste dans le voyage sous le nom « Ancien participant » et ses contributions
+  partagées y restent visibles des autres participants : dépenses partagées et remboursements,
+  idées, éléments du planning, sondages et votes, documents partagés (avec leurs fichiers). Ce
+  que tu y as écrit n'est pas modifié et peut donc encore contenir des informations qui
+  t'identifient (ton nom dans un libellé, une description, un titre ou un fichier, par exemple).
+- **Voyages supprimés entièrement** : un voyage où il ne reste aucun autre compte actif est
+  supprimé avec tout son contenu, même s'il y reste des participants invités (sans compte).
+
+Les fichiers stockés (documents privés, et tous les fichiers des voyages supprimés) sont effacés
+du stockage juste après la suppression du compte, au mieux : si cet effacement échoue, l'erreur
+est journalisée sur le serveur, sans nouvelle tentative automatique, et le fichier peut rester
+dans le stockage, sans plus apparaître dans l'application. Le stockage des fichiers est
+par ailleurs inclus dans les sauvegardes du serveur : un fichier effacé peut subsister dans les
+sauvegardes réalisées avant son effacement, le temps de leur conservation.
 
 Pour les notifications :
 
 - Les notifications destinées à ton compte et pas encore traitées sont supprimées avec le compte.
-- Une notification déjà traitée (envoyée, ou écartée parce qu'elle n'était plus utile, était
-  désactivée ou n'avait aucun téléphone où arriver) est gardée pour pouvoir examiner un problème
-  d'envoi. Elle contient le nom du voyage, son texte et le lien de l'écran à ouvrir ; après la
-  suppression du compte, elle n'est plus rattachée qu'à l'« Ancien participant ». Elle est
-  effacée par une purge automatique du serveur, au premier passage qui suit les 30 jours écoulés
-  depuis son traitement, et non à une date fixe. Si tu étais le dernier membre d'un voyage, ce
-  voyage est supprimé avec ton compte, et ses notifications avec lui.
+- Une notification traitée (envoyée, écartée parce qu'elle n'était plus utile, était désactivée
+  ou n'avait aucun téléphone où arriver, ou en échec définitif) est gardée pour pouvoir examiner
+  un problème d'envoi. Elle contient le nom du voyage, son texte et le lien de l'écran à ouvrir ;
+  après la suppression du compte, elle n'est plus rattachée qu'à l'« Ancien participant ». Elle
+  est effacée par une purge automatique du serveur, au premier passage réussi de cette purge
+  après les 30 jours écoulés depuis son traitement, et non à une date fixe. Les voyages supprimés
+  avec ton compte (voir plus haut) emportent toutes leurs notifications.
+- Une notification en attente peut aussi être remplacée ou supprimée avant d'être traitée : par
+  exemple, une modification du planning remplace la notification encore en attente sur le même
+  élément, ou la supprime pour les personnes qui ne sont plus concernées.
 - Les notifications destinées aux autres membres d'un voyage peuvent citer ton nom affiché ou
-  des informations du voyage (dépense, remboursement, sondage, planning). Elles ne sont pas
-  modifiées quand tu supprimes ton compte : celles encore en attente peuvent être envoyées
-  ensuite, et toutes suivent la même purge, 30 jours après leur traitement.
-- L'identifiant de notification de tes téléphones est effacé avec le compte. Il peut rester
-  dans le suivi des derniers envois jusqu'à ce qu'Expo ait confirmé leur remise, ou jusqu'à ce
-  que ce suivi soit abandonné.
+  des informations du voyage (dépense, remboursement, sondage, planning). Elles gardent leur texte
+  d'origine, nom affiché compris, quand tu supprimes ton compte : celles encore en attente peuvent
+  être envoyées ensuite, et toutes suivent la même purge, 30 jours après leur traitement.
+- L'identifiant de notification de tes téléphones est effacé avec le compte. Pour chaque
+  envoi vers un téléphone accepté par Expo, 7Trip garde aussi un court suivi d'envoi, sans lien avec le
+  compte, qui contient cet identifiant et le numéro de suivi d'Expo. Ce suivi sert à lire la
+  réponse d'Expo, qui indique seulement si Apple ou Google ont accepté ou refusé la notification,
+  et non si elle est bien arrivée sur le téléphone. Il est effacé dès qu'une réponse est obtenue
+  (acceptation, refus ou erreur), ou sinon au premier contrôle réussi après 20 heures ; un contrôle
+  qui échoue (Expo injoignable ou en erreur) retarde cet effacement.
 - Une notification déjà arrivée sur un téléphone y reste : 7Trip ne peut pas la retirer de
   l'appareil.
 
