@@ -36,7 +36,8 @@ Ce que tu ajoutes à un voyage est visible des autres participants de ce voyage,
 
 ## Conservation
 
-Les données sont gardées tant que le compte existe.
+Les données du compte sont gardées tant que le compte existe. Les autres données (notifications,
+suivis d'envoi, etc.) suivent les durées décrites dans les paragraphes correspondants ci-dessous.
 
 À la suppression du compte :
 
@@ -49,15 +50,17 @@ Les données sont gardées tant que le compte existe.
   idées, éléments du planning, sondages et votes, documents partagés (avec leurs fichiers). Ce
   que tu y as écrit n'est pas modifié et peut donc encore contenir des informations qui
   t'identifient (ton nom dans un libellé, une description, un titre ou un fichier, par exemple).
-- **Voyages supprimés entièrement** : un voyage où il ne reste aucun autre compte actif est
-  supprimé avec tout son contenu, même s'il y reste des participants invités (sans compte).
+- **Voyages supprimés entièrement** : parmi les voyages auxquels le compte participe encore au
+  moment de la suppression, un voyage où il ne reste aucun autre compte actif est supprimé avec
+  tout son contenu, même s'il y reste des participants invités (sans compte).
 
-Les fichiers stockés (documents privés, et tous les fichiers des voyages supprimés) sont effacés
-du stockage juste après la suppression du compte, au mieux : si cet effacement échoue, l'erreur
-est journalisée sur le serveur, sans nouvelle tentative automatique, et le fichier peut rester
-dans le stockage, sans plus apparaître dans l'application. Le stockage des fichiers est
-par ailleurs inclus dans les sauvegardes du serveur : un fichier effacé peut subsister dans les
-sauvegardes réalisées avant son effacement, le temps de leur conservation.
+Les fichiers stockés (documents privés, et tous les fichiers des voyages supprimés) sont
+d'abord retirés de l'application, puis leur effacement du stockage est tenté juste après la
+suppression du compte, au mieux et sans nouvelle tentative automatique : certains échecs peuvent
+ne pas être détectés, et le fichier peut alors rester dans le stockage, sans plus apparaître dans
+l'application. Si le stockage des fichiers est inclus dans les sauvegardes du serveur, une copie
+d'un fichier effacé peut aussi subsister dans les sauvegardes réalisées avant son effacement, le
+temps de leur conservation.
 
 Pour les notifications :
 
@@ -80,9 +83,9 @@ Pour les notifications :
   envoi vers un téléphone accepté par Expo, 7Trip garde aussi un court suivi d'envoi, sans lien avec le
   compte, qui contient cet identifiant et le numéro de suivi d'Expo. Ce suivi sert à lire la
   réponse d'Expo, qui indique seulement si Apple ou Google ont accepté ou refusé la notification,
-  et non si elle est bien arrivée sur le téléphone. Il est effacé dès qu'une réponse est obtenue
-  (acceptation, refus ou erreur), ou sinon au premier contrôle réussi après 20 heures ; un contrôle
-  qui échoue (Expo injoignable ou en erreur) retarde cet effacement.
+  et non si elle est bien arrivée sur le téléphone. Il est effacé lors d'un contrôle réussi qui
+  traite ce suivi : dès qu'une réponse est obtenue (acceptation, refus ou erreur), ou sinon une fois
+  passées 20 heures. Un contrôle qui échoue (Expo injoignable ou en erreur) retarde cet effacement.
 - Une notification déjà arrivée sur un téléphone y reste : 7Trip ne peut pas la retirer de
   l'appareil.
 
