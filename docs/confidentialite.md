@@ -1,6 +1,6 @@
 # Politique de confidentialité de 7Trip
 
-Dernière mise à jour : 2 novembre 2026
+Dernière mise à jour : 6 décembre 2026
 
 7Trip est une application pour organiser des voyages entre amis. Elle est éditée par Jordan
 Olivier, à titre personnel. Contact : jordanolv.pro@gmail.com.
@@ -39,6 +39,26 @@ Ce que tu ajoutes à un voyage est visible des autres participants de ce voyage,
 Les données sont gardées tant que le compte existe. À la suppression du compte, les données
 personnelles et les documents privés sont effacés ; dans les voyages partagés, le participant
 devient « Ancien participant » pour que les comptes du groupe restent justes.
+
+Pour les notifications :
+
+- Les notifications destinées à ton compte et pas encore traitées sont supprimées avec le compte.
+- Une notification déjà traitée (envoyée, ou écartée parce qu'elle n'était plus utile, était
+  désactivée ou n'avait aucun téléphone où arriver) est gardée pour pouvoir examiner un problème
+  d'envoi. Elle contient le nom du voyage, son texte et le lien de l'écran à ouvrir ; après la
+  suppression du compte, elle n'est plus rattachée qu'à l'« Ancien participant ». Elle est
+  effacée par une purge automatique du serveur, au premier passage qui suit les 30 jours écoulés
+  depuis son traitement, et non à une date fixe. Si tu étais le dernier membre d'un voyage, ce
+  voyage est supprimé avec ton compte, et ses notifications avec lui.
+- Les notifications destinées aux autres membres d'un voyage peuvent citer ton nom affiché ou
+  des informations du voyage (dépense, remboursement, sondage, planning). Elles ne sont pas
+  modifiées quand tu supprimes ton compte : celles encore en attente peuvent être envoyées
+  ensuite, et toutes suivent la même purge, 30 jours après leur traitement.
+- L'identifiant de notification de tes téléphones est effacé avec le compte. Il peut rester
+  dans le suivi des derniers envois jusqu'à ce qu'Expo ait confirmé leur remise, ou jusqu'à ce
+  que ce suivi soit abandonné.
+- Une notification déjà arrivée sur un téléphone y reste : 7Trip ne peut pas la retirer de
+  l'appareil.
 
 ## Tes droits
 
