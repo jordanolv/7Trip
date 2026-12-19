@@ -13,6 +13,7 @@ import { TopoLines } from '@/components/topo-lines';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { takePendingInvitation } from '@/lib/invitation-link';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
@@ -170,6 +171,7 @@ function SignedInContent({
               const active = filter === key;
               return (
                 <Pressable
+                  hitSlop={hitSlopFor(40)}
                   key={key}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}

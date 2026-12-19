@@ -11,11 +11,13 @@ export function initials(name: string): string {
 export function Avatar({ name, color = 'sage', size = 44 }: { name: string; color?: AvatarColorKey; size?: number }) {
   const tint = avatarColors[color];
   return (
+    // Decorative: the name is always written next to it, or on the button that holds it.
     <View
-      accessibilityLabel={name}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: tint.bg }]}
     >
-      <Text style={[styles.text, { fontSize: size * 0.34, color: tint.ink }]}>{initials(name)}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={[styles.text, { fontSize: size * 0.34, color: tint.ink }]}>{initials(name)}</Text>
     </View>
   );
 }

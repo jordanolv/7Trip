@@ -8,6 +8,7 @@ import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { useAction } from '@/lib/use-action';
 import { TripForm, cleanDestinations, type TripFormValues } from '@/trips/trip-form';
@@ -50,9 +51,9 @@ export default function NouveauVoyageScreen() {
           </AppText>
         </View>
         {submit.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {submit.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

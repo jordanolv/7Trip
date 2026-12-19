@@ -25,7 +25,7 @@ export function ScreenHeader({ title, mode = 'back', right }: { title?: string; 
         <Icon name={mode === 'back' ? 'back' : 'close'} />
       </Pressable>
       {title ? (
-        <AppText variant="bodyStrong" style={styles.title}>
+        <AppText variant="bodyStrong" accessibilityRole="header" style={styles.title}>
           {title}
         </AppText>
       ) : null}

@@ -20,10 +20,12 @@ import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { CategoryIcon } from '@/ideas/idea-visuals';
 import { useIdeas } from '@/ideas/ideas-api';
+import { hitSlopFor } from '@/lib/a11y';
 import { haptics } from '@/lib/haptics';
 import { useAction } from '@/lib/use-action';
 import { useCreatePoll } from '@/polls/polls-api';
@@ -128,6 +130,7 @@ export default function NouveauSondageScreen() {
             const active = k === kind;
             return (
               <Pressable
+                hitSlop={hitSlopFor(36)}
                 key={k}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
@@ -228,7 +231,7 @@ export default function NouveauSondageScreen() {
             <AppText variant="label">Depuis la boîte à idées</AppText>
             <View style={styles.suggestions}>
               {suggestions.map((idea) => (
-                <Pressable key={idea.id} accessibilityRole="button" onPress={() => addIdea(idea)} style={styles.suggestion}>
+                <Pressable key={idea.id} accessibilityRole="button" onPress={() => addIdea(idea)} hitSlop={hitSlopFor(36)} style={styles.suggestion}>
                   <CategoryIcon category={idea.category} size={16} />
                   <Text style={styles.suggestionText} numberOfLines={1}>
                     {idea.title}
@@ -265,9 +268,9 @@ export default function NouveauSondageScreen() {
         {errors.closesAt ? <OptionError message={errors.closesAt} /> : null}
 
         {submit.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {submit.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>
@@ -285,9 +288,9 @@ function RemoveButton({ label, onPress, disabled }: { label: string; onPress: ()
 
 function OptionError({ message }: { message?: string }) {
   return message ? (
-    <AppText variant="caption" tone="danger" style={styles.optionErrorText}>
+    <FormError style={styles.optionErrorText}>
       {message}
-    </AppText>
+    </FormError>
   ) : null;
 }
 
@@ -295,7 +298,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   kindsRow: { marginHorizontal: -spacing.xl },
   kinds: { gap: spacing.sm, paddingHorizontal: spacing.xl },
-  kind: { height: 36, paddingHorizontal: 13, borderRadius: radii.chip, backgroundColor: colors.chip, justifyContent: 'center' },
+  kind: { minHeight: 36, paddingHorizontal: 13, borderRadius: radii.chip, backgroundColor: colors.chip, justifyContent: 'center' },
   kindActive: { backgroundColor: colors.ink },
   kindText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.inkTertiary },
   kindTextActive: { color: colors.surface },

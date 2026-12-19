@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 
 /**
  * Ordered list of stops ("Cracovie → Varsovie"). Reordering uses arrow buttons — the accessible
@@ -63,6 +65,7 @@ export function DestinationsEditor({
           />
           {index > 0 ? (
             <Pressable
+              hitSlop={hitSlopFor(36)}
               accessibilityRole="button"
               accessibilityLabel={`Placer ${name || `l’étape ${index + 1}`} avant l’étape ${index}`}
               onPress={() => moveUp(index)}
@@ -72,6 +75,7 @@ export function DestinationsEditor({
             </Pressable>
           ) : null}
           <Pressable
+            hitSlop={hitSlopFor(36)}
             accessibilityRole="button"
             accessibilityLabel={`Retirer ${name || `l’étape ${index + 1}`}`}
             onPress={() => remove(index)}
@@ -92,9 +96,9 @@ export function DestinationsEditor({
       ) : null}
 
       {error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {error}
-        </AppText>
+        </FormError>
       ) : null}
     </View>
   );

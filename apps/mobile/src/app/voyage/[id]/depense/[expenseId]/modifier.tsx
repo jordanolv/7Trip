@@ -6,8 +6,8 @@ import { Alert } from 'react-native';
 import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { ExpenseForm, expenseFormErrors, expenseFormValues, expenseRequest, type ExpenseFormValues } from '@/finances/expense-form';
 import { expensePeople, myParticipantId } from '@/finances/expense-people';
 import { useExpense, useSaveExpense } from '@/finances/finances-api';
@@ -74,9 +74,9 @@ function ModifierDepense({ trip, expense }: { trip: TripDetail; expense: Expense
     <FormScreen footer={<Button title="Enregistrer" loading={submit.loading} onPress={() => void submit.run()} />}>
       <ExpenseForm values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} people={people} meId={meId} tripId={trip.id} baseCurrency={trip.baseCurrency} />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

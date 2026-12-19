@@ -4,8 +4,8 @@ import { useState } from 'react';
 
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { IdeaForm, emptyIdeaForm, type IdeaFormValues } from '@/ideas/idea-form';
 import { useCreateIdea } from '@/ideas/ideas-api';
 import { haptics } from '@/lib/haptics';
@@ -38,9 +38,9 @@ export default function NouvelleIdeeScreen() {
       <FormScreen footer={<Button title="Proposer l’idée" loading={submit.loading} onPress={() => void submit.run()} />}>
         <IdeaForm values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} autoFocusTitle />
         {submit.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {submit.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

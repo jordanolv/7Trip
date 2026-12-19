@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { DocumentTile, VisibilityLabel, documentMeta } from '@/documents/document-visuals';
 import { useDocuments, useToggleOffline } from '@/documents/documents-api';
 import { useOfflineDocuments } from '@/documents/offline-documents';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useIsOnline } from '@/lib/online';
@@ -94,6 +95,7 @@ export default function DocumentsScreen() {
                 const active = filter === value;
                 return (
                   <Pressable
+                    hitSlop={hitSlopFor(36)}
                     key={value}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -117,7 +119,7 @@ export default function DocumentsScreen() {
                     Garde-les sur l’appareil pour les ouvrir sans réseau.
                   </AppText>
                 </View>
-                <Pressable accessibilityRole="button" disabled={toggleOffline.isPending} onPress={() => void keepSoon()} style={styles.keep}>
+                <Pressable accessibilityRole="button" disabled={toggleOffline.isPending} onPress={() => void keepSoon()} hitSlop={hitSlopFor(40)} style={styles.keep}>
                   {toggleOffline.isPending ? <ActivityIndicator color={colors.accentInk} /> : <Text style={styles.keepText}>Garder</Text>}
                 </Pressable>
               </View>

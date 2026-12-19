@@ -29,9 +29,11 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/segmented';
 
+import { hitSlopFor } from '@/lib/a11y';
 import { CurrencyPicker } from './currency-picker';
 import { EventPicker } from '@/events/event-picker';
 import { ExpenseCategoryIcon } from './expense-visuals';
@@ -223,9 +225,9 @@ export function ExpenseForm({
           </Pressable>
         </View>
         {errors.amountMinor ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.amountMinor}
-          </AppText>
+          </FormError>
         ) : null}
         <TextInput
           accessibilityLabel="Libellé"
@@ -237,9 +239,9 @@ export function ExpenseForm({
           style={[styles.label, errors.label ? styles.labelError : null]}
         />
         {errors.label ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.label}
-          </AppText>
+          </FormError>
         ) : null}
       </View>
 
@@ -301,6 +303,7 @@ export function ExpenseForm({
                 const active = values.payerId === p.id;
                 return (
                   <Pressable
+                    hitSlop={hitSlopFor(40)}
                     key={p.id}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active }}
@@ -374,9 +377,9 @@ export function ExpenseForm({
               </AppText>
             ) : null}
             {errors.split ? (
-              <AppText variant="caption" tone="danger">
+              <FormError>
                 {errors.split}
-              </AppText>
+              </FormError>
             ) : null}
           </View>
         </>
@@ -391,6 +394,7 @@ export function ExpenseForm({
             const active = values.category === category;
             return (
               <Pressable
+                hitSlop={hitSlopFor(40)}
                 key={category}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
@@ -416,9 +420,9 @@ export function ExpenseForm({
           <Icon name="chevronRight" color={colors.inkSecondary} size={16} />
         </Pressable>
         {errors.eventId ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.eventId}
-          </AppText>
+          </FormError>
         ) : null}
       </View>
       <EventPicker
@@ -444,7 +448,7 @@ const styles = StyleSheet.create({
   rateText: { fontFamily: fontFamily.semibold, fontSize: 15, color: colors.inkTertiary },
   rate: {
     width: 104,
-    height: 40,
+    minHeight: 40,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -457,7 +461,7 @@ const styles = StyleSheet.create({
   rateError: { borderColor: colors.danger },
   label: {
     width: 260,
-    height: 40,
+    minHeight: 40,
     borderBottomWidth: 2,
     borderBottomColor: '#E3DCCF',
     textAlign: 'center',
@@ -485,11 +489,12 @@ const styles = StyleSheet.create({
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: '#C9C2B4', alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   personName: { flex: 1, fontFamily: fontFamily.semibold, fontSize: 15, color: colors.ink },
-  off: { fontFamily: fontFamily.medium, fontSize: 14, color: '#8C8A84' },
+  // Secondary ink, not the mockup's #8C8A84 (3.5:1 on white): "exclu" must stay readable.
+  off: { fontFamily: fontFamily.medium, fontSize: 14, color: colors.inkSecondary },
   shareText: { fontFamily: fontFamily.bold, fontSize: 14, color: colors.ink },
   share: {
     width: 92,
-    height: 40,
+    minHeight: 40,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: colors.border,

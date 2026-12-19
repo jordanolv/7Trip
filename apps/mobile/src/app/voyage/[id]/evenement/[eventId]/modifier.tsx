@@ -9,6 +9,7 @@ import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { useAuth } from '@/auth/auth-context';
 import { EventConflict, type ConflictGroup, type EventFields } from '@/events/event-conflict';
@@ -188,9 +189,9 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
             people={tripPeople(trip.data, conflict.latest)}
           />
           {save.error || Object.keys({ ...save.fieldErrors, ...errors }).length ? (
-            <AppText variant="caption" tone="danger">
+            <FormError>
               {save.error ?? Object.values({ ...save.fieldErrors, ...errors })[0]}
-            </AppText>
+            </FormError>
           ) : null}
           <Button title="Modifier le résultat à la main" variant="soft" disabled={unresolved} onPress={() => editMerged(conflict)} />
         </FormScreen>
@@ -219,9 +220,9 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
         </Pressable>
 
         {save.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {save.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

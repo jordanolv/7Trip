@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/auth-context';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { TextField } from '@/components/ui/text-field';
 import { ApiError, errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
@@ -100,9 +101,9 @@ function Join({ preview, pollId }: { preview: InvitationPreview; pollId?: string
         </>
       )}
       {run.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {run.error}
-        </AppText>
+        </FormError>
       ) : null}
       {alreadyIn ? (
         <Button title="Ouvrir le voyage" onPress={open} />

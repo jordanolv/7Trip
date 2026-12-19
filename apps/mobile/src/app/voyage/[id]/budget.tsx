@@ -17,6 +17,7 @@ import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { ExpenseCategoryIcon } from '@/finances/expense-visuals';
 import { useBudget, useSaveBudget } from '@/finances/finances-api';
 import { haptics } from '@/lib/haptics';
@@ -96,9 +97,9 @@ function BudgetForm({ tripId, budget }: { tripId: string; budget: PersonalBudget
           {field('total', total, setTotal, 'Budget total')}
         </View>
         {errors.total ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.total}
-          </AppText>
+          </FormError>
         ) : null}
       </View>
 
@@ -118,16 +119,16 @@ function BudgetForm({ tripId, budget }: { tripId: string; budget: PersonalBudget
           ))}
         </View>
         {EXPENSE_CATEGORIES.some((category) => errors[category]) ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             Un des montants est invalide.
-          </AppText>
+          </FormError>
         ) : null}
       </View>
 
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

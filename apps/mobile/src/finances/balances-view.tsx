@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { Avatar } from '@/components/avatar';
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 
@@ -91,7 +92,7 @@ export function BalancesView({ tripId, balances, meId, organizer }: { tripId: st
                   <Text style={styles.transferAmount}>{money(t.amountMinor)}</Text>
                 </View>
                 {canSettle ? (
-                  <Pressable accessibilityRole="button" disabled={settle.isPending} onPress={() => confirmSettle(t)} style={styles.settle}>
+                  <Pressable accessibilityRole="button" disabled={settle.isPending} onPress={() => confirmSettle(t)} hitSlop={hitSlopFor(40)} style={styles.settle}>
                     {pending ? <ActivityIndicator color={colors.accentInk} /> : <Text style={styles.settleText}>C’est réglé</Text>}
                   </Pressable>
                 ) : null}

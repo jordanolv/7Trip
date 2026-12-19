@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 
 /** The trip's currency first, then the usual ones for a trip, then the rest as listed. */
 const order = (first: string) => [first, ...CURRENCY_CODES.filter((code) => code !== first)];
@@ -44,7 +45,7 @@ export function CurrencyPicker({
           <AppText variant="heading" style={styles.title}>
             Devise
           </AppText>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={styles.side}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} hitSlop={hitSlopFor(36)} style={styles.side}>
             <Icon name="close" size={22} />
           </Pressable>
         </View>

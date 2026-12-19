@@ -7,8 +7,8 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { DocumentForm, documentFields, documentFormErrors, newDocumentForm, type DocumentFormValues } from '@/documents/document-form';
 import { useAddDocument } from '@/documents/documents-api';
 import { useEvent } from '@/events/events-api';
@@ -57,9 +57,9 @@ function NouveauDocument({ tripId, event }: { tripId: string; event: TripEvent |
     >
       <DocumentForm tripId={tripId} values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} adding />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

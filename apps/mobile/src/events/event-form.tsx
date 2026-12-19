@@ -14,9 +14,11 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { TimeField } from '@/components/ui/time-field';
+import { hitSlopFor } from '@/lib/a11y';
 import { PlaceField } from '@/places/place-field';
 
 import { EventIcon } from './event-visuals';
@@ -156,6 +158,7 @@ export function EventForm({
             const active = values.category === category;
             return (
               <Pressable
+                hitSlop={hitSlopFor(40)}
                 key={category}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
@@ -234,7 +237,7 @@ export function EventForm({
           </View>
         ) : null}
         {values.timed && values.endTime ? (
-          <Pressable accessibilityRole="button" onPress={() => set({ endTime: null })} style={[styles.indented, styles.clearEnd]}>
+          <Pressable accessibilityRole="button" onPress={() => set({ endTime: null })} hitSlop={hitSlopFor(32)} style={[styles.indented, styles.clearEnd]}>
             <AppText variant="caption" tone="accent">
               Sans heure de fin
             </AppText>
@@ -320,6 +323,7 @@ function SwitchRow({ label, value, onChange }: { label: string; value: boolean; 
 function PersonChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
+      hitSlop={hitSlopFor(40)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: active }}
       onPress={onPress}
@@ -333,9 +337,9 @@ function PersonChip({ label, active, onPress }: { label: string; active: boolean
 
 function FieldError({ message }: { message: string }) {
   return (
-    <AppText variant="caption" tone="danger" style={styles.indented}>
+    <FormError style={styles.indented}>
       {message}
-    </AppText>
+    </FormError>
   );
 }
 

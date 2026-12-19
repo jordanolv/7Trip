@@ -10,6 +10,7 @@ import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { pollUrl } from '@/lib/poll-link';
@@ -68,7 +69,7 @@ export default function PartagerSondageScreen() {
             <Text selectable numberOfLines={1} style={styles.linkText}>
               {url}
             </Text>
-            <Pressable accessibilityRole="button" onPress={() => void copy()} style={styles.copy}>
+            <Pressable accessibilityRole="button" onPress={() => void copy()} hitSlop={hitSlopFor(40)} style={styles.copy}>
               <Icon name={copied ? 'check' : 'copy'} color={colors.ink} size={16} />
               <Text style={styles.copyText}>{copied ? 'Copié' : 'Copier'}</Text>
             </Pressable>
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   bubbleText: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20, color: colors.ink },
   linkBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 6, paddingLeft: 14 },
   linkText: { flex: 1, fontFamily: fontFamily.semibold, fontSize: 14, color: colors.inkTertiary },
-  copy: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.chipSoft },
+  copy: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.chipSoft },
   copyText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.ink },
   note: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
 });

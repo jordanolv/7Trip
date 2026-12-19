@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, View } fr
 
 import { isWaitingForNetwork } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { hitSlopFor, useAnnounce } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
@@ -67,9 +68,9 @@ export function InvitationCard({ trip }: { trip: TripDetail }) {
             {invitation.data.code}
           </Text>
         ) : invitation.isError ? (
-          <AppText variant="caption" tone="danger" accessibilityRole="alert" style={styles.flex}>
+          <FormError style={styles.flex}>
             {errorMessage(invitation.error)}
-          </AppText>
+          </FormError>
         ) : isWaitingForNetwork(invitation) ? (
           <AppText variant="caption" tone="secondary" style={styles.flex}>
             Le lien s’affichera avec le réseau.

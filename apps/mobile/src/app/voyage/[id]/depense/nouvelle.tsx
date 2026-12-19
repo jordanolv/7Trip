@@ -7,8 +7,8 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { useEvent } from '@/events/events-api';
 import { ExpenseForm, expenseFormErrors, expenseRequest, newExpenseForm, type ExpenseFormValues } from '@/finances/expense-form';
 import { expensePeople, myParticipantId } from '@/finances/expense-people';
@@ -62,9 +62,9 @@ function NouvelleDepense({ trip, event }: { trip: TripDetail; event: TripEvent |
     <FormScreen footer={<Button title="Ajouter la dépense" loading={submit.loading} onPress={() => void submit.run()} />}>
       <ExpenseForm values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} people={people} meId={meId} tripId={trip.id} baseCurrency={trip.baseCurrency} autoFocus />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

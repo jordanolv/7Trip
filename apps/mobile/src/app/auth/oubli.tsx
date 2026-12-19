@@ -16,6 +16,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CodeInput } from '@/components/ui/code-input';
+import { FormError } from '@/components/ui/form-error';
 import { TextField } from '@/components/ui/text-field';
 import { apiRequest } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
@@ -115,9 +116,9 @@ export default function OubliScreen() {
           textContentType="newPassword"
         />
         {reset.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {reset.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

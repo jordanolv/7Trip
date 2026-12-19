@@ -15,6 +15,7 @@ import { useDocuments, useOpenDocument } from '@/documents/documents-api';
 import { useDeleteEvent, useEvent } from '@/events/events-api';
 import { useExpenses } from '@/finances/finances-api';
 import { EventCategoryChip, EventIcon, eventDays, eventStyle } from '@/events/event-visuals';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useTripId } from '@/trips/use-trip-id';
@@ -147,7 +148,7 @@ function EvenementDetail({ tripId, event }: { tripId: string; event: TripEvent }
                     ) : null}
                   </View>
                   {row.action ? (
-                    <Pressable accessibilityRole="link" onPress={row.action.onPress} style={styles.action}>
+                    <Pressable accessibilityRole="link" onPress={row.action.onPress} hitSlop={hitSlopFor(36)} style={styles.action}>
                       <Text style={styles.actionText}>{row.action.label}</Text>
                     </Pressable>
                   ) : null}
@@ -198,6 +199,7 @@ function EvenementDetail({ tripId, event }: { tripId: string; event: TripEvent }
                         </View>
                       </Pressable>
                       <Pressable
+                        hitSlop={hitSlopFor(36)}
                         accessibilityRole="button"
                         disabled={openDocument.isPending}
                         onPress={() => openDocument.mutate(doc, { onError: (error) => Alert.alert('Impossible d’ouvrir le document', errorMessage(error)) })}
@@ -211,6 +213,7 @@ function EvenementDetail({ tripId, event }: { tripId: string; event: TripEvent }
               </View>
             ) : null}
             <Pressable
+              hitSlop={hitSlopFor(40)}
               accessibilityRole="button"
               onPress={() => router.push(`/voyage/${tripId}/document/nouveau?evenement=${event.id}` as Href)}
               style={({ pressed }) => [styles.addExpense, pressed && styles.pressed]}
@@ -245,6 +248,7 @@ function EvenementDetail({ tripId, event }: { tripId: string; event: TripEvent }
               </View>
             ) : null}
             <Pressable
+              hitSlop={hitSlopFor(40)}
               accessibilityRole="button"
               onPress={() => router.push(`/voyage/${tripId}/depense/nouvelle?evenement=${event.id}` as Href)}
               style={({ pressed }) => [styles.addExpense, pressed && styles.pressed]}
@@ -302,7 +306,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingVertical: spacing.md, paddingHorizontal: 14 },
   separator: { height: 1, backgroundColor: colors.separator, marginLeft: 46 },
   action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 999, backgroundColor: colors.accentTint },
-  actionText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.accent },
+  // accentInk: accent on the green tint is only 4.4:1.
+  actionText: { fontFamily: fontFamily.bold, fontSize: 13, color: colors.accentInk },
   avatars: { flexDirection: 'row' },
   avatar: { borderRadius: 16, borderWidth: 2, borderColor: colors.surface },
   avatarOverlap: { marginLeft: -8 },

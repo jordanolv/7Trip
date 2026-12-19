@@ -19,11 +19,13 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/segmented';
 import { TextField } from '@/components/ui/text-field';
 import { EventPicker } from '@/events/event-picker';
 
+import { hitSlopFor } from '@/lib/a11y';
 import type { PickedFile } from './documents-api';
 
 export interface DocumentFormValues {
@@ -264,6 +266,7 @@ export function DocumentForm({
             const active = values.category === category;
             return (
               <Pressable
+                hitSlop={hitSlopFor(40)}
                 key={category}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
@@ -287,9 +290,9 @@ export function DocumentForm({
           <Icon name="chevronRight" color={colors.inkSecondary} size={16} />
         </Pressable>
         {errors.eventId ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.eventId}
-          </AppText>
+          </FormError>
         ) : null}
       </View>
       <EventPicker
@@ -382,5 +385,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.ink,
   },
-  off: { color: '#8C8A84' },
+  // Secondary ink, not the mockup's #8C8A84 (3.5:1 on white).
+  off: { color: colors.inkSecondary },
 });

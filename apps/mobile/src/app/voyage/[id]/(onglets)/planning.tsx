@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { useEvents } from '@/events/events-api';
 import { EventIcon, eventDays, eventPeople, eventStyle } from '@/events/event-visuals';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTrip } from '@/trips/trips-api';
@@ -140,6 +141,7 @@ export default function PlanningScreen() {
               const active = key === filter;
               return (
                 <Pressable
+                  hitSlop={hitSlopFor(36)}
                   key={key}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}

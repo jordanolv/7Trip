@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { CategoryTile, IdeaStatusChip, ideaDisplayStatus, ideaMeta, type IdeaDisplayStatus } from '@/ideas/idea-visuals';
 import { useIdeas, useMarkIdeasSeen } from '@/ideas/ideas-api';
+import { hitSlopFor } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTrip } from '@/trips/trips-api';
@@ -76,6 +77,7 @@ export default function IdeesScreen() {
             const active = key === filter;
             return (
               <Pressable
+                hitSlop={hitSlopFor(36)}
                 key={key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}

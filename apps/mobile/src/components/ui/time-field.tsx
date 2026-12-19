@@ -31,6 +31,7 @@ export function TimeField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label} : ${value ?? 'non précisée'}`}
+        accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         style={[styles.tile, open && styles.tileOpen]}
       >

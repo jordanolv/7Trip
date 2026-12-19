@@ -9,6 +9,7 @@ import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { IdeaForm, ideaFormValues, type IdeaFormValues } from '@/ideas/idea-form';
 import { IDEA_TEXTS } from '@/ideas/idea-visuals';
@@ -107,9 +108,9 @@ function ModifierIdee({ tripId, idea }: { tripId: string; idea: Idea }) {
         </Pressable>
 
         {save.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {save.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

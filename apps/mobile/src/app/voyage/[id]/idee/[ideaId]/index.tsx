@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { CategoryIcon, IDEA_TEXTS, IdeaStatusChip, categoryStyle } from '@/ideas/idea-visuals';
 import { useIdea, useUpdateIdea } from '@/ideas/ideas-api';
+import { hitSlopFor } from '@/lib/a11y';
 import { ApiError, errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useTripId } from '@/trips/use-trip-id';
@@ -110,6 +111,7 @@ function IdeeDetail({ tripId, idea }: { tripId: string; idea: Idea }) {
                 const active = status === idea.status;
                 return (
                   <Pressable
+                    hitSlop={hitSlopFor(38)}
                     key={status}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active, busy: update.isPending }}
