@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
+import { EmptyState, ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -76,23 +77,16 @@ export default function DocumentsScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.accent} />}
       >
-        {documents.isPending ? (
-          <ActivityIndicator color={colors.accent} style={styles.loading} />
+        {isWaitingForNetwork(documents) ? (
+          <OfflineState />
+        ) : documents.isPending ? (
+          <LoadingState label="Chargement des documents…" />
         ) : documents.isError && !documents.data ? (
-          <View style={styles.empty}>
-            <AppText variant="heading">Impossible de charger les documents</AppText>
-            <AppText tone="secondary">{documents.error.message}</AppText>
-            <Button title="Réessayer" variant="soft" onPress={() => void refetch()} />
-          </View>
+          <ErrorState title="Impossible de charger les documents" message={errorMessage(documents.error)} onRetry={() => void refetch()} />
         ) : all.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}>
-              <Icon name="folder" color={colors.accentInk} size={26} />
-            </View>
-            <AppText variant="heading">Aucun document pour l’instant</AppText>
-            <AppText tone="secondary">Billets, réservations, assurance… Garde-les ici, pour toi seul ou pour tout le groupe.</AppText>
+          <EmptyState icon="folder" title="Aucun document pour l’instant" text="Billets, réservations, assurance… Garde-les ici, pour toi seul ou pour tout le groupe.">
             <Button title="Ajouter un document" onPress={add} icon={<Icon name="plus" color={colors.surface} size={20} />} />
-          </View>
+          </EmptyState>
         ) : (
           <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
@@ -186,22 +180,6 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   flex: { flex: 1, minWidth: 0 },
-  loading: { marginTop: spacing.xxl },
-  empty: {
-    backgroundColor: colors.surface,
-    borderRadius: 22,
-    padding: spacing.xl,
-    gap: spacing.sm,
-  },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   filters: { gap: spacing.sm },
   filter: {
     minHeight: 36,

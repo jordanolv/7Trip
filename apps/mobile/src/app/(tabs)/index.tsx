@@ -2,16 +2,18 @@ import { localIsoDate, sortTrips, tripPhase, type TripPhase } from '@7trip/share
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { useAuth } from '@/auth/auth-context';
 import { Avatar } from '@/components/avatar';
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { TopoLines } from '@/components/topo-lines';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { errorMessage } from '@/lib/api';
 import { takePendingInvitation } from '@/lib/invitation-link';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { TripCard } from '@/trips/trip-card';
@@ -144,16 +146,12 @@ function SignedInContent({
         </Pressable>
       ) : null}
 
-      {trips.isPending ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.xxl }} />
-      ) : trips.isError ? (
-        <View style={styles.card}>
-          <View style={styles.cardBody}>
-            <AppText variant="heading">Impossible de charger tes voyages</AppText>
-            <AppText tone="secondary">{trips.error.message}</AppText>
-            <Button title="Réessayer" variant="soft" onPress={() => void trips.refetch()} />
-          </View>
-        </View>
+      {isWaitingForNetwork(trips) ? (
+        <OfflineState />
+      ) : trips.isPending ? (
+        <LoadingState label="Chargement de tes voyages…" skeleton="cards" />
+      ) : trips.isError && !trips.data ? (
+        <ErrorState title="Impossible de charger tes voyages" message={errorMessage(trips.error)} onRetry={() => void trips.refetch()} />
       ) : trips.data.length === 0 ? (
         <View style={styles.card}>
           <RouteIllustration />
@@ -208,7 +206,8 @@ function VisitorContent() {
     guestTrips.flatMap((query) => (query.data ? [query.data] : [])),
     today,
   );
-  const loading = guestTrips.some((query) => query.isPending);
+  // Offline, a trip never loaded on this device waits for the network: no endless spinner.
+  const loading = guestTrips.some((query) => query.isPending && !isWaitingForNetwork(query));
 
   if (trips.length > 0 || loading) {
     return (
@@ -217,7 +216,7 @@ function VisitorContent() {
           {trips.map((trip) => (
             <TripCard key={trip.id} trip={trip} today={today} />
           ))}
-          {loading ? <ActivityIndicator color={colors.accent} /> : null}
+          {loading ? <LoadingState label="Chargement de tes voyages…" /> : null}
         </View>
         <View style={styles.card}>
           <View style={styles.cardBody}>

@@ -2,14 +2,16 @@ import type { Idea } from '@7trip/shared';
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState, ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { CategoryTile, IdeaStatusChip, ideaDisplayStatus, ideaMeta, type IdeaDisplayStatus } from '@/ideas/idea-visuals';
 import { useIdeas, useMarkIdeasSeen } from '@/ideas/ideas-api';
+import { errorMessage } from '@/lib/api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTrip } from '@/trips/trips-api';
 import { useTripId } from '@/trips/use-trip-id';
@@ -87,25 +89,16 @@ export default function IdeesScreen() {
         </ScrollView>
       ) : null}
 
-      {ideas.isPending ? (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
+      {isWaitingForNetwork(ideas) ? (
+        <OfflineState />
+      ) : ideas.isPending ? (
+        <LoadingState label="Chargement des idées…" />
       ) : ideas.isError && !ideas.data ? (
-        <View style={styles.empty}>
-          <AppText variant="heading">Impossible de charger les idées</AppText>
-          <AppText tone="secondary">{ideas.error.message}</AppText>
-          <Button title="Réessayer" variant="soft" onPress={() => void refresh()} />
-        </View>
+        <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void refresh()} />
       ) : all.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Icon name="idea" color={colors.accentInk} size={26} />
-          </View>
-          <AppText variant="heading">Aucune idée pour l’instant</AppText>
-          <AppText tone="secondary">
-            Une activité, un resto, une plage… Note-la ici : le groupe la verra, et elle pourra rejoindre le planning.
-          </AppText>
+        <EmptyState icon="idea" title="Aucune idée pour l’instant" text="Une activité, un resto, une plage… Note-la ici : le groupe la verra, et elle pourra rejoindre le planning.">
           <Button title="Proposer une idée" onPress={propose} icon={<Icon name="plus" color={colors.surface} size={20} />} />
-        </View>
+        </EmptyState>
       ) : shown.length === 0 ? (
         <AppText tone="secondary" style={styles.none}>
           {filter === 'KEPT' ? 'Aucune idée retenue pour l’instant.' : filter === 'PLANNED' ? 'Aucune idée au planning pour l’instant.' : 'Aucune idée en attente.'}
@@ -170,7 +163,6 @@ const styles = StyleSheet.create({
   filterActive: { backgroundColor: colors.ink },
   filterText: { fontFamily: fontFamily.semibold, fontSize: 13, color: colors.inkTertiary },
   filterTextActive: { color: colors.surface },
-  loading: { marginTop: spacing.xxl },
   list: { gap: 10 },
   row: {
     flexDirection: 'row',
@@ -190,15 +182,5 @@ const styles = StyleSheet.create({
   meta: { marginTop: 2 },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   author: { flexShrink: 1, fontFamily: fontFamily.medium, fontSize: 11, color: colors.inkSecondary },
-  empty: { backgroundColor: colors.surface, borderRadius: 22, padding: spacing.xl, gap: spacing.sm },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   none: { textAlign: 'center', marginTop: spacing.lg },
 });

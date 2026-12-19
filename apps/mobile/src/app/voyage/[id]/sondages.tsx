@@ -2,12 +2,14 @@ import { POLL_KIND_LABELS, type Poll } from '@7trip/shared';
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/screen-header';
+import { EmptyState, ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { errorMessage } from '@/lib/api';
 import { PollKindTile, PollStatusChip, deadlineLabel } from '@/polls/poll-visuals';
 import { usePolls } from '@/polls/polls-api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
@@ -38,22 +40,14 @@ export default function SondagesScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.accent} />}
       >
-        {polls.isPending ? (
-          <ActivityIndicator color={colors.accent} style={styles.loading} />
+        {isWaitingForNetwork(polls) ? (
+          <OfflineState />
+        ) : polls.isPending ? (
+          <LoadingState label="Chargement des sondages…" />
         ) : polls.isError && !polls.data ? (
-          <View style={styles.empty}>
-            <AppText variant="heading">Impossible de charger les sondages</AppText>
-            <AppText tone="secondary">{polls.error.message}</AppText>
-            <Button title="Réessayer" variant="soft" onPress={() => void refetch()} />
-          </View>
+          <ErrorState title="Impossible de charger les sondages" message={errorMessage(polls.error)} onRetry={() => void refetch()} />
         ) : all.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}>
-              <Icon name="poll" color={colors.accentInk} size={26} />
-            </View>
-            <AppText variant="heading">Aucun sondage pour l’instant</AppText>
-            <AppText tone="secondary">La destination, les dates, le resto du soir… Pose la question au groupe : chacun vote, et tu décides ensuite.</AppText>
-          </View>
+          <EmptyState icon="poll" title="Aucun sondage pour l’instant" text="La destination, les dates, le resto du soir… Pose la question au groupe : chacun vote, et tu décides ensuite." />
         ) : (
           <View style={styles.list}>
             {all.map((poll) => (
@@ -98,7 +92,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
   flex: { flex: 1, minWidth: 0 },
-  loading: { marginTop: spacing.xxl },
   list: { gap: 10 },
   row: {
     flexDirection: 'row',
@@ -116,14 +109,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   meta: { marginTop: 2 },
   status: { marginTop: 6 },
-  empty: { backgroundColor: colors.surface, borderRadius: 22, padding: spacing.xl, gap: spacing.sm },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
 });
