@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -21,7 +22,7 @@ import { Icon } from '@/components/ui/icon';
 import { TimeField } from '@/components/ui/time-field';
 import { useCreateEvent } from '@/events/events-api';
 import { useOverlapWarning } from '@/events/use-overlap-warning';
-import { CategoryTile } from '@/ideas/idea-visuals';
+import { CategoryTile, IDEA_TEXTS } from '@/ideas/idea-visuals';
 import { useIdea } from '@/ideas/ideas-api';
 import { haptics } from '@/lib/haptics';
 import { useAction } from '@/lib/use-action';
@@ -35,7 +36,9 @@ export default function PlanifierIdeeScreen() {
   if (!idea.data) {
     return (
       <Sheet title="Ajouter au planning">
-        <AppText tone="secondary">{idea.isPending ? 'Chargement…' : idea.error?.message}</AppText>
+        <QueryState query={idea} texts={IDEA_TEXTS} layout="card">
+          {() => null}
+        </QueryState>
       </Sheet>
     );
   }

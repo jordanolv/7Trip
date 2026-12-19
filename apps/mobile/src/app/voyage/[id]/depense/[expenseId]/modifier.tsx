@@ -1,9 +1,9 @@
 import { ApiErrorCode, type Expense, type TripDetail } from '@7trip/shared';
-import { colors } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -26,17 +26,21 @@ export default function ModifierDepenseScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Modifier la dépense" />
-      {expense.data && trip.data ? (
-        <ModifierDepense trip={trip.data} expense={expense.data} />
-      ) : (
-        <View style={styles.center}>
-          {expense.isPending || trip.isPending ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : (
-            <AppText tone="secondary">{(expense.error ?? trip.error)?.message}</AppText>
-          )}
-        </View>
-      )}
+      <QueryState query={trip} texts={{ loading: 'Chargement du voyage…', error: 'Impossible de charger le voyage' }}>
+        {(tripData) => (
+          <QueryState
+            query={expense}
+            keepData
+            texts={{
+              loading: 'Chargement de la dépense…',
+              error: 'Impossible de charger la dépense',
+              notFound: { title: 'Dépense introuvable', message: 'Elle a peut-être été supprimée.' },
+            }}
+          >
+            {(data) => <ModifierDepense trip={tripData} expense={data} />}
+          </QueryState>
+        )}
+      </QueryState>
     </>
   );
 }
@@ -77,7 +81,3 @@ function ModifierDepense({ trip, expense }: { trip: TripDetail; expense: Expense
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-});

@@ -1,8 +1,9 @@
 import { colors } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { LoadingState } from '@/components/query-states';
 import { useAuth } from '@/auth/auth-context';
 import { apiRequest } from '@/lib/api';
 
@@ -45,7 +46,7 @@ export default function ResumeGuestSessionScreen() {
 
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} />
+      <LoadingState label="Ouverture du voyage…" layout="center" />
     </View>
   );
 }

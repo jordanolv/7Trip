@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isNotFound, QueryState } from '@/components/query-states';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -44,25 +45,21 @@ export default function SondageScreen() {
   }, [partager, poll.data, tripId, pollId]);
 
   const pull = usePullRefresh(poll.refetch);
-  const notFound = poll.error instanceof ApiError && poll.error.status === 404;
-  if (poll.data && !notFound) return <SondageDetail tripId={tripId} poll={poll.data} refreshing={pull.refreshing} refetch={pull.onRefresh} />;
+  if (poll.data && !isNotFound(poll.error)) return <SondageDetail tripId={tripId} poll={poll.data} refreshing={pull.refreshing} refetch={pull.onRefresh} />;
 
   return (
     <>
       <ScreenHeader />
-      <View style={styles.center}>
-        {poll.isPending ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <>
-            <AppText variant="heading">{notFound ? 'Sondage introuvable' : 'Impossible de charger le sondage'}</AppText>
-            <AppText tone="secondary" style={styles.centerText}>
-              {notFound ? 'Il a peut-être été supprimé.' : poll.error?.message}
-            </AppText>
-            {notFound ? null : <Button title="Réessayer" variant="soft" onPress={() => void poll.refetch()} />}
-          </>
-        )}
-      </View>
+      <QueryState
+        query={poll}
+        texts={{
+          loading: 'Chargement du sondage…',
+          error: 'Impossible de charger le sondage',
+          notFound: { title: 'Sondage introuvable', message: 'Il a peut-être été supprimé.' },
+        }}
+      >
+        {() => null}
+      </QueryState>
     </>
   );
 }
@@ -390,8 +387,6 @@ function Participation({ poll }: { poll: Poll }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, minWidth: 0 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.xl, backgroundColor: colors.background },
-  centerText: { textAlign: 'center' },
   headerButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl, gap: spacing.lg },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

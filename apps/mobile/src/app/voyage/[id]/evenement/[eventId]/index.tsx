@@ -2,20 +2,20 @@ import { authorName, formatMoney, formatTimeRange, placeMapsUrl, type TripEvent 
 import { colors, fontFamily, spacing } from '@7trip/ui-tokens';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isNotFound, QueryState } from '@/components/query-states';
 import { Avatar } from '@/components/avatar';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
-import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { DocumentTile, VisibilityLabel } from '@/documents/document-visuals';
 import { useDocuments, useOpenDocument } from '@/documents/documents-api';
 import { useDeleteEvent, useEvent } from '@/events/events-api';
 import { useExpenses } from '@/finances/finances-api';
 import { EventCategoryChip, EventIcon, eventDays, eventStyle } from '@/events/event-visuals';
-import { ApiError, errorMessage } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useTripId } from '@/trips/use-trip-id';
 import { AuthorName } from '@/trips/author-name';
@@ -26,25 +26,21 @@ export default function EvenementScreen() {
   const event = useEvent(tripId, eventId);
 
   // A 404 wins over cached data: the event was removed by someone else since it was loaded.
-  const notFound = event.error instanceof ApiError && event.error.status === 404;
-  if (event.data && !notFound) return <EvenementDetail tripId={tripId} event={event.data} />;
+  if (event.data && !isNotFound(event.error)) return <EvenementDetail tripId={tripId} event={event.data} />;
 
   return (
     <>
       <ScreenHeader />
-      <View style={styles.center}>
-        {event.isPending ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <>
-            <AppText variant="heading">{notFound ? 'Événement introuvable' : 'Impossible de charger l’événement'}</AppText>
-            <AppText tone="secondary" style={styles.centerText}>
-              {notFound ? 'Il a peut-être été retiré du planning.' : event.error?.message}
-            </AppText>
-            {notFound ? null : <Button title="Réessayer" variant="soft" onPress={() => void event.refetch()} />}
-          </>
-        )}
-      </View>
+      <QueryState
+        query={event}
+        texts={{
+          loading: 'Chargement de l’événement…',
+          error: 'Impossible de charger l’événement',
+          notFound: { title: 'Événement introuvable', message: 'Il a peut-être été retiré du planning.' },
+        }}
+      >
+        {() => null}
+      </QueryState>
     </>
   );
 }
@@ -284,8 +280,6 @@ function hostname(url: string): string {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
-  centerText: { textAlign: 'center' },
   hero: { height: 220, paddingHorizontal: 14 },
   heroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: spacing.xl },

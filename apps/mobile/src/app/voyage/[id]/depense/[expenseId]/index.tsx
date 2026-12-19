@@ -1,8 +1,9 @@
 import { EXPENSE_CATEGORY_LABELS, currencySymbol, formatDayMonth, formatMoney, rateInputText, weekday, type Expense } from '@7trip/shared';
 import { colors, fontFamily, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { QueryState, type QueryStateTexts } from '@/components/query-states';
 import { Avatar } from '@/components/avatar';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
@@ -24,12 +25,20 @@ export default function DepenseScreen() {
   if (!expense.data) {
     return (
       <Sheet title="Dépense">
-        {expense.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{expense.error?.message}</AppText>}
+        <QueryState query={expense} texts={EXPENSE_TEXTS} layout="card">
+          {() => null}
+        </QueryState>
       </Sheet>
     );
   }
   return <Depense tripId={tripId} expense={expense.data} />;
 }
+
+const EXPENSE_TEXTS: QueryStateTexts = {
+  loading: 'Chargement de la dépense…',
+  error: 'Impossible de charger la dépense',
+  notFound: { title: 'Dépense introuvable', message: 'Elle a peut-être été supprimée.' },
+};
 
 /** Who advanced it and who it really costs (CDC §8.1): the two are not the same. */
 function Depense({ tripId, expense }: { tripId: string; expense: Expense }) {

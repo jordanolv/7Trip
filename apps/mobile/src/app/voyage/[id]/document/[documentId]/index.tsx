@@ -3,6 +3,7 @@ import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { isNotFound, QueryState, type QueryStateTexts } from '@/components/query-states';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { DocumentTile, VisibilityLabel } from '@/documents/document-visuals';
 import { useDeleteDocument, useDocument, useOpenDocument, useToggleOffline } from '@/documents/documents-api';
 import { useOfflineDocuments } from '@/documents/offline-documents';
-import { ApiError, errorMessage } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useTripId } from '@/trips/use-trip-id';
 
@@ -19,20 +20,23 @@ export default function DocumentScreen() {
   const { documentId } = useLocalSearchParams<{ documentId: string }>();
   const doc = useDocument(tripId, documentId);
   // A 404 wins over cached data: deleted, or made private by its owner since it was loaded.
-  const gone = doc.error instanceof ApiError && doc.error.status === 404;
-  if (!doc.data || gone) {
+  if (!doc.data || isNotFound(doc.error)) {
     return (
       <Sheet title="Document">
-        {doc.isPending ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <AppText tone="secondary">{gone ? 'Ce document n’est plus disponible : il a été supprimé ou rendu privé.' : doc.error?.message}</AppText>
-        )}
+        <QueryState query={doc} texts={DOCUMENT_TEXTS} layout="card">
+          {() => null}
+        </QueryState>
       </Sheet>
     );
   }
   return <DocumentDetail tripId={tripId} doc={doc.data} />;
 }
+
+const DOCUMENT_TEXTS: QueryStateTexts = {
+  loading: 'Chargement du document…',
+  error: 'Impossible de charger le document',
+  notFound: { title: 'Document indisponible', message: 'Ce document n’est plus disponible : il a été supprimé ou rendu privé.' },
+};
 
 function DocumentDetail({ tripId, doc }: { tripId: string; doc: TripDocument }) {
   const open = useOpenDocument(tripId);

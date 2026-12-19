@@ -145,27 +145,31 @@ export interface QueryStateTexts {
 
 /**
  * The data of one query, or the state it is in: loading, offline without a saved copy, failed
- * (with retry) or not found. Data already shown stays shown when a refetch fails.
+ * (with retry) or not found. Data already shown stays shown when a refetch fails, except on a 404
+ * when `texts.notFound` is given: deleted (or made private) since it was loaded, it is gone.
+ * `keepData` keeps it even then (a form being filled in: saving says what happened).
  */
 export function QueryState<T>({
   query,
   texts,
   layout = 'center',
   skeleton,
+  keepData,
   children,
 }: {
   query: UseQueryResult<T>;
   texts: QueryStateTexts;
   layout?: Layout;
   skeleton?: 'cards';
+  keepData?: boolean;
   children: (data: T) => ReactNode;
 }) {
+  if (texts.notFound && isNotFound(query.error) && !(keepData && query.data !== undefined)) {
+    return <ErrorState title={texts.notFound.title} message={texts.notFound.message} action={texts.notFound.action ?? null} layout={layout} />;
+  }
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (isWaitingForNetwork(query)) return <OfflineState layout={layout} />;
   if (query.isPending) return <LoadingState label={texts.loading} layout={layout} skeleton={skeleton} />;
-  if (texts.notFound && isNotFound(query.error)) {
-    return <ErrorState title={texts.notFound.title} message={texts.notFound.message} action={texts.notFound.action ?? null} layout={layout} />;
-  }
   return <ErrorState title={texts.error} message={errorMessage(query.error)} onRetry={() => void query.refetch()} layout={layout} />;
 }
 

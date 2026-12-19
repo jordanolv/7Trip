@@ -1,15 +1,16 @@
 import { DISPLAY_NAME_MAX_LENGTH, localIsoDate, parseInvitationCode, type InvitationPreview } from '@7trip/shared';
-import { colors, spacing } from '@7trip/ui-tokens';
+import { spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { useAuth } from '@/auth/auth-context';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { setPendingInvitation } from '@/lib/invitation-link';
 import { useAction } from '@/lib/use-action';
@@ -29,12 +30,18 @@ export default function InvitationScreen() {
 function Preview({ code, pollId }: { code: string; pollId?: string }) {
   const preview = useInvitationPreview(code);
   if (preview.data) return <Join preview={preview.data} pollId={pollId} />;
+  if (isWaitingForNetwork(preview)) {
+    return (
+      <Sheet title="Invitation">
+        <OfflineState />
+      </Sheet>
+    );
+  }
   if (preview.isPending) return <Loading />;
   if (preview.error instanceof ApiError && preview.error.status === 404) return <Invalid />;
   return (
     <Sheet title="Invitation">
-      <AppText tone="secondary">{preview.error?.message}</AppText>
-      <Button title="Réessayer" onPress={() => void preview.refetch()} />
+      <ErrorState title="Impossible d’ouvrir l’invitation" message={errorMessage(preview.error)} onRetry={() => void preview.refetch()} />
     </Sheet>
   );
 }
@@ -42,7 +49,7 @@ function Preview({ code, pollId }: { code: string; pollId?: string }) {
 function Loading() {
   return (
     <Sheet title="Invitation">
-      <ActivityIndicator color={colors.accent} style={styles.loading} />
+      <LoadingState label="Chargement de l’invitation…" />
     </Sheet>
   );
 }
@@ -121,6 +128,5 @@ function Invalid() {
 }
 
 const styles = StyleSheet.create({
-  loading: { marginVertical: spacing.xl },
   actions: { gap: spacing.sm },
 });

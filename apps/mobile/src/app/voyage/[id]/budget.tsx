@@ -10,8 +10,9 @@ import {
 import { colors, fontFamily, spacing } from '@7trip/ui-tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -28,13 +29,9 @@ export default function BudgetScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Mon budget" />
-      {budget.data ? (
-        <BudgetForm tripId={tripId} budget={budget.data} />
-      ) : (
-        <View style={styles.center}>
-          {budget.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{budget.error?.message}</AppText>}
-        </View>
-      )}
+      <QueryState query={budget} texts={{ loading: 'Chargement de ton budget…', error: 'Impossible de charger ton budget' }}>
+        {(data) => <BudgetForm tripId={tripId} budget={data} />}
+      </QueryState>
     </>
   );
 }
@@ -137,12 +134,6 @@ function BudgetForm({ tripId, budget }: { tripId: string; budget: PersonalBudget
 }
 
 const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
   flex: { flex: 1, minWidth: 0 },
   section: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

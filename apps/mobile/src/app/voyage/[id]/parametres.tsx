@@ -5,6 +5,8 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/auth/auth-context';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -112,10 +114,15 @@ function NotificationSettings({ tripId }: { tripId: string }) {
   }
   if (!query.data) {
     return (
-      <View style={styles.row}>
+      <View style={[styles.row, query.isError && styles.rowStacked]} accessibilityRole={query.isError ? 'alert' : undefined}>
         <AppText tone="secondary" style={styles.flex}>
-          {query.isError ? errorMessage(query.error) : 'Chargement…'}
+          {query.isError
+            ? errorMessage(query.error)
+            : isWaitingForNetwork(query)
+              ? 'Tes réglages s’afficheront avec le réseau.'
+              : 'Chargement de tes réglages…'}
         </AppText>
+        {query.isError ? <Button title="Réessayer" variant="secondary" onPress={() => void query.refetch()} /> : null}
       </View>
     );
   }
@@ -192,6 +199,7 @@ const styles = StyleSheet.create({
   sectionTitle: { marginLeft: spacing.xs, letterSpacing: 0.8 },
   card: { backgroundColor: colors.surface, borderRadius: radii.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, padding: spacing.md + 2, paddingHorizontal: spacing.lg },
+  rowStacked: { flexDirection: 'column', alignItems: 'stretch' },
   dangerIcon: {
     width: 34,
     height: 34,

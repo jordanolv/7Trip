@@ -3,12 +3,14 @@ import { colors, fontFamily, spacing } from '@7trip/ui-tokens';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { pollUrl } from '@/lib/poll-link';
 import { deadlineLabel } from '@/polls/poll-visuals';
@@ -39,6 +41,8 @@ export default function PartagerSondageScreen() {
   const ready = poll.data && trip.data && (!canInvite || invitation.data || invitation.isError);
   const url = ready ? pollUrl(pollId, invitation.data?.code) : null;
   const message = poll.data && url ? shareMessage(poll.data, url) : null;
+  // Without the poll or the trip there is no link to make: say so instead of waiting for good.
+  const failed = [poll, trip].find((query) => query.isError && !query.data);
 
   const copy = async () => {
     if (!url) return;
@@ -70,8 +74,19 @@ export default function PartagerSondageScreen() {
             </Pressable>
           </View>
         </>
+      ) : failed ? (
+        <ErrorState
+          title="Impossible de préparer le lien"
+          message={errorMessage(failed.error)}
+          onRetry={() => {
+            void poll.refetch();
+            void trip.refetch();
+          }}
+        />
+      ) : [poll, trip, invitation].some(isWaitingForNetwork) ? (
+        <OfflineState />
       ) : (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
+        <LoadingState label="Préparation du lien…" />
       )}
 
       <View style={styles.note}>
@@ -95,7 +110,6 @@ export default function PartagerSondageScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  loading: { marginVertical: spacing.lg },
   previewBlock: { gap: 6 },
   previewLabel: { fontFamily: fontFamily.bold, fontSize: 12, letterSpacing: 0.7, textTransform: 'uppercase', color: colors.inkSecondary },
   bubble: { alignSelf: 'flex-end', maxWidth: '90%', backgroundColor: '#DCF3D6', borderRadius: 18, borderBottomRightRadius: 4, padding: spacing.md },

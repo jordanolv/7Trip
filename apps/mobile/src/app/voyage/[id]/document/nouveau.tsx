@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -30,7 +31,8 @@ export default function NouveauDocumentScreen() {
 function FromEvent({ tripId, eventId }: { tripId: string; eventId: string }) {
   const event = useEvent(tripId, eventId);
   // Deleted meanwhile: a plain new document.
-  if (event.isPending) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
+  // Offline it is not waited for: the form opens unlinked (and saving waits for the network anyway).
+  if (event.isPending && !isWaitingForNetwork(event)) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
   return <NouveauDocument tripId={tripId} event={event.data ?? null} />;
 }
 

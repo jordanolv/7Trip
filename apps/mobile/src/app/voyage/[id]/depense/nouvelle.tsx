@@ -4,6 +4,7 @@ import { colors, spacing } from '@7trip/ui-tokens';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -36,7 +37,8 @@ export default function NouvelleDepenseScreen() {
 function FromEvent({ trip, eventId }: { trip: TripDetail; eventId: string }) {
   const event = useEvent(trip.id, eventId);
   // Deleted meanwhile: a plain new expense.
-  if (event.isPending) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
+  // Offline it is not waited for: the form opens unlinked (and saving waits for the network anyway).
+  if (event.isPending && !isWaitingForNetwork(event)) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
   return <NouvelleDepense trip={trip} event={event.data ?? null} />;
 }
 

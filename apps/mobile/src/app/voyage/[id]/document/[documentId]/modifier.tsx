@@ -1,9 +1,9 @@
 import { ApiErrorCode, type TripDocument } from '@7trip/shared';
-import { colors } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -22,13 +22,17 @@ export default function ModifierDocumentScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Modifier le document" />
-      {doc.data ? (
-        <ModifierDocument tripId={tripId} doc={doc.data} />
-      ) : (
-        <View style={styles.center}>
-          {doc.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{doc.error?.message}</AppText>}
-        </View>
-      )}
+      <QueryState
+        query={doc}
+        keepData
+        texts={{
+          loading: 'Chargement du document…',
+          error: 'Impossible de charger le document',
+          notFound: { title: 'Document indisponible', message: 'Ce document n’est plus disponible : il a été supprimé ou rendu privé.' },
+        }}
+      >
+        {(data) => <ModifierDocument tripId={tripId} doc={data} />}
+      </QueryState>
     </>
   );
 }
@@ -70,12 +74,3 @@ function ModifierDocument({ tripId, doc }: { tripId: string; doc: TripDocument }
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-});

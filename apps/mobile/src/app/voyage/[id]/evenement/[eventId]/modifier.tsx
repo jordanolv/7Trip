@@ -2,8 +2,9 @@ import { ApiErrorCode, EVENT_CONFLICT_GROUPS, chooseVersion, mergeEdits, schedul
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
@@ -46,9 +47,16 @@ export default function ModifierEvenementScreen() {
     return (
       <>
         <ScreenHeader mode="close" title="Modifier l’événement" />
-        <View style={styles.center}>
-          {event.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{event.error?.message}</AppText>}
-        </View>
+        <QueryState
+          query={event}
+          texts={{
+            loading: 'Chargement de l’événement…',
+            error: 'Impossible de charger l’événement',
+            notFound: { title: 'Événement introuvable', message: 'Il a peut-être été retiré du planning.' },
+          }}
+        >
+          {() => null}
+        </QueryState>
       </>
     );
   }
@@ -221,7 +229,6 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
   delete: {
     flexDirection: 'row',
     alignItems: 'center',
