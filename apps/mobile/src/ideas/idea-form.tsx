@@ -1,9 +1,11 @@
 import { IDEA_CATEGORIES, IDEA_CATEGORY_LABELS, type Idea, type IdeaCategory } from '@7trip/shared';
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
+import type { Dispatch, SetStateAction } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { TextField } from '@/components/ui/text-field';
+import { PlaceField } from '@/places/place-field';
 
 import { CategoryIcon } from './idea-visuals';
 
@@ -11,17 +13,23 @@ export interface IdeaFormValues {
   title: string;
   category: IdeaCategory | null;
   place: string;
+  /** The Google place picked, if any (PlaceField). */
+  placeId: string | null;
+  /** Its address, shown under the field; not sent. */
+  placeAddress: string | null;
   url: string;
   cost: string;
   description: string;
 }
 
-export const emptyIdeaForm: IdeaFormValues = { title: '', category: null, place: '', url: '', cost: '', description: '' };
+export const emptyIdeaForm: IdeaFormValues = { title: '', category: null, place: '', placeId: null, placeAddress: null, url: '', cost: '', description: '' };
 
 export const ideaFormValues = (idea: Idea): IdeaFormValues => ({
   title: idea.title,
   category: idea.category,
   place: idea.place ?? '',
+  placeId: idea.placeId,
+  placeAddress: idea.placeLocation?.address ?? null,
   url: idea.url ?? '',
   cost: idea.cost ?? '',
   description: idea.description ?? '',
@@ -35,7 +43,8 @@ export function IdeaForm({
   autoFocusTitle,
 }: {
   values: IdeaFormValues;
-  onChange: (values: IdeaFormValues) => void;
+  /** A state setter: a place picked arrives after its lookup and is applied to the latest values. */
+  onChange: Dispatch<SetStateAction<IdeaFormValues>>;
   errors: Record<string, string | undefined>;
   autoFocusTitle?: boolean;
 }) {
@@ -75,12 +84,10 @@ export function IdeaForm({
         </View>
       </View>
 
-      <TextField
-        label="Lieu"
-        value={values.place}
-        onChangeText={(text) => set('place', text)}
-        placeholder="Plaza de España, Séville"
-        maxLength={120}
+      <PlaceField
+        value={{ place: values.place, placeId: values.placeId, address: values.placeAddress }}
+        // Onto the latest values: a picked place arrives after its lookup, maybe after other edits.
+        onChange={(place) => onChange((current) => ({ ...current, place: place.place, placeId: place.placeId, placeAddress: place.address }))}
         error={errors.place}
       />
       <TextField
