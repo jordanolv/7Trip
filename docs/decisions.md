@@ -155,3 +155,14 @@ documents sur le web en V1.
     est supprimé ;
   - s'il était le dernier organisateur, le participant avec compte arrivé le plus tôt le devient ;
   - les liens d'invitation qu'il a créés continuent de marcher.
+
+## États de chargement et accessibilité (mobile)
+
+| Question | Proposition |
+|---|---|
+| États d'un écran qui charge | Mêmes composants partout (`components/query-states.tsx`) : chargement (indicateur, ou cartes fantômes de la maquette Chargement sur Mes voyages) avec un libellé lu par les lecteurs d'écran ; erreur avec la raison et « Réessayer » ; introuvable (404) sans réessai ; liste vide avec l'action qui ajoute le premier élément. Une donnée déjà affichée reste affichée si un rafraîchissement échoue. |
+| Hors ligne, rien d'enregistré | Pas une erreur : « Pas encore disponible hors ligne », et l'écran se charge seul au retour du réseau (au lieu d'un indicateur sans fin). |
+| Taille du texte | Le texte suit la taille système jusqu'à 200 % ; les grands titres s'arrêtent plus tôt (logo 130 %, titre d'écran 150–160 %), la barre d'onglets à 130 % comme celles du système. |
+| Cibles tactiles | 44 pt minimum. Puces, segments et boutons ronds gardent leur dessin : la zone touchable est agrandie autour (`hitSlopFor`). |
+| Contrastes | Les jetons passent 4,5:1 sur leurs fonds, sauf `accent` sur `accentTint` (4,4:1) : sur ce fond, le texte est en `accentInk`. Le gris `#8C8A84` des maquettes (3,5:1) est remplacé par `inkSecondary` pour du texte. |
+| Erreurs de formulaire | Lues à voix haute dès qu'elles apparaissent (`FormError`), et rappelées avec le champ quand on y revient. |
