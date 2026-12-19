@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { locationColumns, noLocation, PlacesService } from './places.service.js';
+import { locationColumns, noLocation, PLACE_CACHE_MAX_MS, PlacesService } from './places.service.js';
 
 const TICK_MS = 6 * 3600_000;
 const DAY_MS = 24 * 3600_000;
-/** Google's terms: an address or position is kept 30 days at most. Refreshed a little before. */
+/** Google's terms: an address or position is kept 30 days at most (PLACE_CACHE_MAX_MS). Refreshed a little before. */
 const REFRESH_AFTER_DAYS = 25;
 /** Once a trip is over by this much, its places keep only their id. */
 const DROP_AFTER_TRIP_DAYS = 7;
@@ -15,7 +15,8 @@ type Table = 'event' | 'idea';
 
 /**
  * Keeps the cached addresses and positions of picked places within Google's 30 days: refreshed while
- * the trip is coming or under way, dropped once it is over (the place id stays, docs/decisions.md).
+ * the trip is coming or under way, dropped once it is over, or once 30 days old when Google could not
+ * refresh them meanwhile (the place id stays, and is tried again at each pass; docs/decisions.md).
  */
 @Injectable()
 export class PlacesRefresher implements OnApplicationBootstrap, OnModuleDestroy {
@@ -58,11 +59,16 @@ export class PlacesRefresher implements OnApplicationBootstrap, OnModuleDestroy 
   private async drop(table: Table, now: Date): Promise<void> {
     const where = {
       placeLat: { not: null },
-      trip: { endDate: { lt: new Date(now.getTime() - DROP_AFTER_TRIP_DAYS * DAY_MS) } },
+      OR: [
+        { trip: { endDate: { lt: new Date(now.getTime() - DROP_AFTER_TRIP_DAYS * DAY_MS) } } },
+        // Not refreshed in time (Google unreachable for days): past Google's 30 days all the same.
+        { placeRefreshedAt: null },
+        { placeRefreshedAt: { lt: new Date(now.getTime() - PLACE_CACHE_MAX_MS) } },
+      ],
     };
     const data = { placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null };
     const { count } = table === 'event' ? await this.prisma.event.updateMany({ where, data }) : await this.prisma.idea.updateMany({ where, data });
-    if (count) this.logger.log(`Dropped the cached position of ${count} ${table}(s) of finished trips`);
+    if (count) this.logger.log(`Dropped the cached position of ${count} ${table}(s) of finished trips or past 30 days`);
   }
 
   private async refresh(table: Table, now: Date): Promise<void> {

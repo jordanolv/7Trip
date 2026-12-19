@@ -68,8 +68,10 @@ export class EventsService {
   }
 
   async create(actor: Actor, tripId: string, input: CreateEventInput): Promise<TripEvent> {
-    // Looked up before taking the trip lock: Google can take a moment.
-    const place = await this.places.columnsFor(input);
+    // Looked up before taking the trip lock (Google can take a moment), for members only.
+    const place = await this.places.columnsFor(input, async () => {
+      await this.trips.member(actor, tripId);
+    });
     return this.trips.withTripLock(actor, tripId, async (tx, { me }) => {
       await assertParticipants(tx, tripId, input.participantIds);
       await assertWithinTrip(tx, tripId, input);
@@ -98,7 +100,13 @@ export class EventsService {
   }
 
   async update(actor: Actor, tripId: string, eventId: string, input: UpdateEventInput): Promise<TripEvent> {
-    const place = await this.places.columnsFor(input, await this.currentPlace(tripId, eventId));
+    // Looked up before taking the trip lock, for whoever may edit the event: checked again under it.
+    const place = await this.places.columnsFor(input, async () => {
+      const me = await this.trips.member(actor, tripId);
+      const event = await this.find(this.prisma, tripId, eventId);
+      assertCanEdit(me, event);
+      return event;
+    });
     return this.trips.withTripLock(actor, tripId, async (tx, { me }) => {
       const event = await this.find(tx, tripId, eventId);
       assertCanEdit(me, event);
@@ -152,12 +160,6 @@ export class EventsService {
       await tx.event.delete({ where: { id: event.id } });
       await this.notifications.eventChanged(tx, me, event, null);
     });
-  }
-
-  /** The place stored now, so the same one sent again is not looked up anew. */
-  private async currentPlace(tripId: string, id: string): Promise<{ placeId: string | null } | undefined> {
-    if (!z.uuid().safeParse(id).success) return undefined;
-    return (await this.prisma.event.findFirst({ where: { id, tripId }, select: { placeId: true } })) ?? undefined;
   }
 
   private async find(db: Prisma.TransactionClient, tripId: string, eventId: string): Promise<EventWithRelations> {

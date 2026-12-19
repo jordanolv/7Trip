@@ -73,8 +73,10 @@ export class IdeasService {
   }
 
   async create(actor: Actor, tripId: string, input: CreateIdeaInput): Promise<Idea> {
-    // Looked up before taking the trip lock: Google can take a moment.
-    const place = await this.places.columnsFor(input);
+    // Looked up before taking the trip lock (Google can take a moment), for members only.
+    const place = await this.places.columnsFor(input, async () => {
+      await this.trips.member(actor, tripId);
+    });
     return this.trips.withTripLock(actor, tripId, async (tx, { me }) => {
       const idea = await tx.idea.create({
         data: { tripId, authorId: me.id, title: input.title, ...fields(input), ...place },
@@ -85,7 +87,13 @@ export class IdeasService {
   }
 
   async update(actor: Actor, tripId: string, ideaId: string, input: UpdateIdeaInput): Promise<Idea> {
-    const place = await this.places.columnsFor(input, await this.currentPlace(tripId, ideaId));
+    // Looked up before taking the trip lock, for whoever may edit the idea: checked again under it.
+    const place = await this.places.columnsFor(input, async () => {
+      const me = await this.trips.member(actor, tripId);
+      const idea = await this.find(this.prisma, tripId, ideaId);
+      assertCanEdit(me, idea);
+      return idea;
+    });
     return this.trips.withTripLock(actor, tripId, async (tx, { me }) => {
       const idea = await this.find(tx, tripId, ideaId);
       assertCanEdit(me, idea);
@@ -118,12 +126,6 @@ export class IdeasService {
       assertCanEdit(me, idea);
       await tx.idea.delete({ where: { id: idea.id } });
     });
-  }
-
-  /** The place stored now, so the same one sent again is not looked up anew. */
-  private async currentPlace(tripId: string, id: string): Promise<{ placeId: string | null } | undefined> {
-    if (!z.uuid().safeParse(id).success) return undefined;
-    return (await this.prisma.idea.findFirst({ where: { id, tripId }, select: { placeId: true } })) ?? undefined;
   }
 
   private async find(db: Prisma.TransactionClient, tripId: string, ideaId: string): Promise<IdeaWithAuthor> {

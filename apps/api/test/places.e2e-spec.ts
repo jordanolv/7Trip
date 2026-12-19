@@ -4,9 +4,12 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PlacesRefresher } from '../src/places/places.refresher.js';
+import { PlacesService } from '../src/places/places.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './create-test-app.js';
 import { createVerifiedUser, type TestUser } from './helpers.js';
+
+const DAY_MS = 24 * 3600_000;
 
 // PLACES_SOURCE=fixed: a few made-up places of Séville and Cadix (places.service.ts).
 describe('Places (e2e)', () => {
@@ -108,6 +111,68 @@ describe('Places (e2e)', () => {
     const trip = await newTrip();
     await api().post(`/v1/trips/${trip.id}/ideas`).set(lea.auth).send({ title: 'Balade', placeId: 'fixed-alcazar' }).expect(400);
     await api().post(`/v1/trips/${trip.id}/ideas`).set(lea.auth).send({ title: 'Balade', place: 'Nulle part', placeId: 'nowhere' }).expect(400);
+  });
+
+  it('looks the place up only for whoever may write the idea or event', async () => {
+    const trip = await newTrip();
+    const code = ((await api().get(`/v1/trips/${trip.id}/invitation`).set(jordan.auth).expect(200)).body as TripInvitation).code;
+    const marc = await createVerifiedUser(app, 'Marc');
+    await api().post(`/v1/invitations/${code}/join`).set(marc.auth).expect(201);
+    const outsider = await createVerifiedUser(app, 'Thomas');
+    const idea = (await api().post(`/v1/trips/${trip.id}/ideas`).set(lea.auth).send({ title: 'Balade' }).expect(201)).body as Idea;
+    const event = (await api().post(`/v1/trips/${trip.id}/events`).set(lea.auth).send({ title: 'Balade', startDate: '2026-10-20' }).expect(201))
+      .body as TripEvent;
+    const lookups = vi.spyOn(app.get(PlacesService) as unknown as { fetchDetails: (placeId: string) => Promise<PlaceDetails> }, 'fetchDetails');
+    const place = { place: 'Real Alcázar', placeId: 'fixed-alcazar' };
+    try {
+      await api().post(`/v1/trips/${trip.id}/ideas`).set(outsider.auth).send({ title: 'Balade', ...place }).expect(404);
+      await api().patch(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(outsider.auth).send(place).expect(404);
+      await api().post(`/v1/trips/${trip.id}/events`).set(outsider.auth).send({ title: 'Balade', startDate: '2026-10-20', ...place }).expect(404);
+      await api().patch(`/v1/trips/${trip.id}/events/${event.id}`).set(outsider.auth).send(place).expect(404);
+      // A member, but not the idea's author nor an organizer.
+      await api().patch(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(marc.auth).send(place).expect(403);
+      expect(lookups).not.toHaveBeenCalled();
+
+      const saved = (await api().patch(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(lea.auth).send(place).expect(200)).body as Idea;
+      expect(saved).toMatchObject({ placeId: 'fixed-alcazar', placeLocation: { lat: 37.3831 } });
+      expect(lookups).toHaveBeenCalledOnce();
+    } finally {
+      lookups.mockRestore();
+    }
+  });
+
+  it('stops showing a position past 30 days, and clears it while Google stays unreachable, keeping the place', async () => {
+    const prisma = app.get(PrismaService);
+    const refresher = app.get(PlacesRefresher);
+    const now = new Date();
+    // Undated: never dropped for being over.
+    const trip = await newTrip();
+    const idea = (
+      await api().post(`/v1/trips/${trip.id}/ideas`).set(lea.auth).send({ title: 'Alcázar', place: 'Real Alcázar', placeId: 'fixed-alcazar' }).expect(201)
+    ).body as Idea;
+    await prisma.idea.update({ where: { id: idea.id }, data: { placeRefreshedAt: new Date(now.getTime() - 31 * DAY_MS) } });
+    const read = async () => (await api().get(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(lea.auth).expect(200)).body as Idea;
+
+    // Hidden at once, before the refresher passes.
+    expect(await read()).toMatchObject({ place: 'Real Alcázar', placeId: 'fixed-alcazar', placeLocation: null });
+
+    const down = vi.spyOn(app.get(PlacesService), 'refreshed').mockRejectedValue(new Error('Google unreachable'));
+    try {
+      await refresher.tick(now);
+    } finally {
+      down.mockRestore();
+    }
+    expect(await prisma.idea.findUniqueOrThrow({ where: { id: idea.id } })).toMatchObject({
+      place: 'Real Alcázar',
+      placeId: 'fixed-alcazar',
+      placeAddress: null,
+      placeLat: null,
+      placeLng: null,
+    });
+
+    // Google back: the next pass fills it in again.
+    await refresher.tick(now);
+    expect(await read()).toMatchObject({ placeId: 'fixed-alcazar', placeLocation: { address: 'Patio de Banderas, 41004 Séville, Espagne', lat: 37.3831 } });
   });
 
   it('refreshes cached positions within 30 days, and drops them once the trip is over', async () => {

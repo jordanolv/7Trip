@@ -1,6 +1,6 @@
 import { formatDistance, type PlaceSuggestion } from '@7trip/shared';
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -33,6 +33,7 @@ export function PlaceField({
   placeholder,
 }: {
   value: PlaceValue;
+  /** Also called once a lookup answers: the form applies it to its latest values, not those it had when picked. */
   onChange: (value: PlaceValue) => void;
   error?: string;
   placeholder?: string;
@@ -44,6 +45,14 @@ export function PlaceField({
   const [typed, setTyped] = useState(false);
   const [query, setQuery] = useState(value.place);
   const [picking, setPicking] = useState<string | null>(null);
+  // Bumped at each pick and each edit of the field: a lookup answering after another one is ignored.
+  const selection = useRef(0);
+  useEffect(
+    () => () => {
+      selection.current += 1;
+    },
+    [],
+  );
 
   // Searched a moment after the last letter, not at each one.
   useEffect(() => {
@@ -57,19 +66,32 @@ export function PlaceField({
   const unavailable = searching && search.isError;
 
   const pick = async (suggestion: PlaceSuggestion) => {
+    const mine = ++selection.current;
     setPicking(suggestion.placeId);
+    // The lookup ends this session: searches typed from now on start a new one.
+    const ended = session;
+    setSession(newPlaceSession());
+    let picked: PlaceValue;
     try {
-      const details = await lookup(suggestion.placeId, session);
-      onChange({ place: suggestion.name.slice(0, 120), placeId: details.placeId, address: details.address });
+      const details = await lookup(suggestion.placeId, ended);
+      picked = { place: suggestion.name.slice(0, 120), placeId: details.placeId, address: details.address };
     } catch {
       // Not found any more, or Google unreachable: the name alone, as typed.
-      onChange({ place: suggestion.name.slice(0, 120), placeId: null, address: null });
-    } finally {
-      setPicking(null);
-      setTyped(false);
-      // The pick ends the session: the next search starts a new one.
-      setSession(newPlaceSession());
+      picked = { place: suggestion.name.slice(0, 120), placeId: null, address: null };
     }
+    // Typed over or picked again meanwhile (or gone): this answer is not wanted any more.
+    if (mine !== selection.current) return;
+    setPicking(null);
+    setTyped(false);
+    onChange(picked);
+  };
+
+  /** An edit of the field itself: drops any lookup still on its way. */
+  const edit = (next: PlaceValue) => {
+    selection.current += 1;
+    setPicking(null);
+    setTyped(true);
+    onChange(next);
   };
 
   return (
@@ -77,10 +99,7 @@ export function PlaceField({
       <TextField
         label="Lieu"
         value={value.place}
-        onChangeText={(place) => {
-          setTyped(true);
-          onChange({ place, placeId: null, address: null });
-        }}
+        onChangeText={(place) => edit({ place, placeId: null, address: null })}
         onFocus={() => setFocused(true)}
         // A moment later: a tap on a suggestion must land before the list goes.
         onBlur={() => setTimeout(() => setFocused(false), 200)}
@@ -100,10 +119,7 @@ export function PlaceField({
             accessibilityRole="button"
             accessibilityLabel="Retirer le lieu choisi"
             hitSlop={8}
-            onPress={() => {
-              setTyped(true);
-              onChange({ place: value.place, placeId: null, address: null });
-            }}
+            onPress={() => edit({ place: value.place, placeId: null, address: null })}
           >
             <Icon name="close" size={16} color={colors.accentInk} />
           </Pressable>

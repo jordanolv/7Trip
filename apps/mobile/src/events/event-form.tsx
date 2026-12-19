@@ -9,6 +9,7 @@ import {
   type TripEvent,
 } from '@7trip/shared';
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
+import type { Dispatch, SetStateAction } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -117,7 +118,8 @@ export function EventForm({
   autoFocusTitle,
 }: {
   values: EventFormValues;
-  onChange: (values: EventFormValues) => void;
+  /** A state setter: a place picked arrives after its lookup and is applied to the latest values. */
+  onChange: Dispatch<SetStateAction<EventFormValues>>;
   errors: Record<string, string | undefined>;
   /** Who can be put on the event: the trip's members, plus anyone already on it who left. */
   people: ContentAuthor[];
@@ -265,7 +267,8 @@ export function EventForm({
 
       <PlaceField
         value={{ place: values.place, placeId: values.placeId, address: values.placeAddress }}
-        onChange={(place) => set({ place: place.place, placeId: place.placeId, placeAddress: place.address })}
+        // Onto the latest values: a picked place arrives after its lookup, maybe after other edits.
+        onChange={(place) => onChange((current) => ({ ...current, place: place.place, placeId: place.placeId, placeAddress: place.address }))}
         error={errors.place}
       />
       <TextField

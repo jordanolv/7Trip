@@ -12,6 +12,8 @@ const BIAS_RADIUS_M = 50_000;
 const DETAILS_CACHE_MS = 30 * 60_000;
 /** Searches allowed per person and minute: typing a name sends one every few letters. */
 const SEARCHES_PER_MINUTE = 60;
+/** Google's terms: an address or position is kept 30 days at most (docs/decisions.md, "Lieux"). */
+export const PLACE_CACHE_MAX_MS = 30 * 24 * 3600_000;
 
 /** The place columns of an idea or an event, as stored. */
 export interface PlaceColumns {
@@ -103,14 +105,22 @@ export class PlacesService {
    * The columns to store for a place sent with an idea or an event: none when it is not part of the
    * request. A place typed freely drops the picked one. When Google cannot be reached, the place id
    * is kept without its position, which the refresher fills in later.
+   *
+   * `allowed` runs before Google is asked: it throws when the caller may not write there (each
+   * lookup costs), and gives the place stored now, so the same one sent again is not looked up anew.
+   * The write checks again under the trip lock.
    */
-  async columnsFor(input: { place?: string | null; placeId?: string | null }, current?: { placeId: string | null }): Promise<Partial<PlaceColumns>> {
+  async columnsFor(
+    input: { place?: string | null; placeId?: string | null },
+    allowed: () => Promise<{ placeId: string | null } | void>,
+  ): Promise<Partial<PlaceColumns>> {
     if (input.place === undefined) {
       if (input.placeId) throw apiError(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationFailed, 'Indique aussi le nom du lieu');
       return {};
     }
     const placeId = input.place ? (input.placeId ?? null) : null;
     if (!placeId) return { place: input.place, ...noLocation(null) };
+    const current = await allowed();
     // The same place sent again with the rest of the form: its cache is kept as it is.
     if (placeId === current?.placeId) return { place: input.place };
     try {
@@ -181,7 +191,12 @@ export class PlacesService {
 
   /** Where the trip's picked places are, roughly: the middle of them. */
   private async tripCenter(tripId: string): Promise<{ lat: number; lng: number } | null> {
-    const located = { tripId, placeLat: { not: null }, placeLng: { not: null } };
+    const located = {
+      tripId,
+      placeLat: { not: null },
+      placeLng: { not: null },
+      placeRefreshedAt: { gte: new Date(Date.now() - PLACE_CACHE_MAX_MS) },
+    };
     const select = { placeLat: true, placeLng: true } as const;
     const [events, ideas] = await Promise.all([
       this.prisma.event.findMany({ where: located, select, take: 100 }),
@@ -228,7 +243,12 @@ export function noLocation(placeId: string | null): Omit<PlaceColumns, 'place'> 
   return { placeId, placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null };
 }
 
-/** The stored cache as the apps get it. */
-export function toPlaceLocation(row: Pick<PlaceColumns, 'placeAddress' | 'placeLat' | 'placeLng'>): PlaceLocation | null {
-  return row.placeLat !== null && row.placeLng !== null ? { address: row.placeAddress, lat: row.placeLat, lng: row.placeLng } : null;
+/** The stored cache as the apps get it: none once older than Google's 30 days, even before the refresher clears it. */
+export function toPlaceLocation(
+  row: Pick<PlaceColumns, 'placeAddress' | 'placeLat' | 'placeLng' | 'placeRefreshedAt'>,
+  now = Date.now(),
+): PlaceLocation | null {
+  if (row.placeLat === null || row.placeLng === null || !row.placeRefreshedAt) return null;
+  if (now - row.placeRefreshedAt.getTime() > PLACE_CACHE_MAX_MS) return null;
+  return { address: row.placeAddress, lat: row.placeLat, lng: row.placeLng };
 }
