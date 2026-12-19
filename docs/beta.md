@@ -34,12 +34,12 @@ Ce qui est déjà en place (vérifié en lecture seule) :
 | | Dépôt | Comptes de Jordan |
 |---|---|---|
 | Identité de l'app | ✅ nom, slug, owner, projectId, bundle/package, scheme, version | — |
-| Icône et splash | ⬜ **encore ceux du modèle Expo** (« A » bleu ; le logo du splash est blanc sur fond crème, donc invisible) : une icône 7Trip est à fournir | ⬜ valider ou fournir l'icône |
+| Icône et splash | ✅ **icône provisoire** : « 7 » crème en Plus Jakarta Sans 800 italique sur vert sapin `#2F7A5D` (contraste 4,67:1), pour iOS, Android (adaptative et monochrome, glyphe dans la zone de sécurité), splash et favicon | ⬜ fournir le logo définitif avant la publication |
 | Autorisations iOS | ✅ photothèque seulement, texte en français ; ni caméra ni micro ; Face ID retiré ; `ITSAppUsesNonExemptEncryption` à `false` (pas de question d'export à chaque build) | — |
 | Autorisations Android | ✅ Internet, vibration, notifications, démarrage (rappels), stockage limité à Android 12 et moins ; caméra, micro et superposition retirés | — |
 | Notifications | ✅ `expo-notifications`, jeton Expo lié au projectId, canal Android `default` | ✅ clés APNs et FCM V1 déjà sur EAS |
-| Icône de notification Android | ⬜ sans icône dédiée (silhouette blanche 96 px), Android affiche un carré : à faire avec l'icône de l'app | — |
-| Dépendances | ⬜ `expo install --check` signale 9 paquets en retard de correctif (voir plus bas) | — |
+| Icône de notification Android | ✅ silhouette blanche du « 7 » (96 px), teinte vert sapin | — |
+| Dépendances | ✅ alignées sur Expo 58.1.4 (`expo install --check` propre), voir plus bas | — |
 | `eas.json` | ✅ profils `preview`, `staging`, `production` ; `submit.staging` (Play `internal` en brouillon, iOS `ascAppId`) | — |
 | Envoi Android | ✅ rien à mettre dans le dépôt : la clé de compte de service se range sur EAS, pas de `serviceAccountKeyPath` | ⬜ compte de service Google Play (étape 1) |
 | Envoi iOS | ✅ `ascAppId` ; `appleTeamId` inutile (l'équipe est connue des identifiants EAS) | ⬜ clé API App Store Connect sur EAS (étape 2) |
@@ -172,16 +172,22 @@ Google demande aussi un **lien web de demande de suppression du compte** : la po
 pour la production. Les journaux du serveur (adresse IP, gardés pour la sécurité) ne sont
 pas utilisés pour autre chose ; leur déclaration reste à trancher.
 
-## Dépendances signalées
+## Dépendances
 
-`expo install --check` (Expo 58.1.0) attend : `expo` ~58.1.4, `expo-file-system` ~58.0.18,
-`expo-notifications` ~58.1.12, `expo-router` ~58.1.1, `expo-secure-store` ~58.0.4,
-`expo-status-bar` ~58.0.6, `react-native` 0.88.2, `react-native-screens` ~4.31.0,
-`react-native-worklets` 0.13.3. Les modules natifs du SDK 58 sont précompilés : un écart de
-versions entre eux a déjà fait planter le build 6 au lancement. Les aligner avant le prochain
-build (`pnpm --dir apps/mobile exec expo install --fix`, en ajoutant les versions trop récentes
-à `minimumReleaseAgeExclude` dans `pnpm-workspace.yaml`), puis relancer typecheck, lint et un
-test sur téléphone.
+Les modules natifs du SDK 58 sont précompilés : un écart de versions entre eux a déjà fait
+planter le build 6 au lancement. Avant chaque build, `pnpm --dir apps/mobile exec expo install
+--check` doit répondre « Dependencies are up to date » ; sinon `expo install --fix`, puis
+typecheck, lint et un test sur téléphone.
+
+Alignées le 19 décembre 2026 : `expo` 58.1.4, `expo-router` 58.1.1, `react-native` 0.88.2,
+`expo-file-system` 58.0.18, `expo-notifications` 58.1.12, `expo-secure-store` 58.0.4,
+`expo-status-bar` 58.0.6, `react-native-screens` 4.31.0, `react-native-worklets` 0.13.3. Toutes
+respectent le délai minimal de publication de pnpm, sans exception ajoutée dans
+`pnpm-workspace.yaml`.
+
+Écart restant, sans effet sur les builds : `pnpm peers check` signale
+`@react-native/metro-config` 0.88.0 (dépendance de dev) quand `react-native` 0.88.2 attend
+0.88.2. Il existait déjà avec 0.88.1 ; Expo n'utilise pas ce paquet pour le bundle.
 
 ## À refaire pour la production
 
@@ -196,6 +202,10 @@ test sur téléphone.
   avec `autoVerify`, capacité Associated Domains sur l'identifiant Apple, puis côté web
   `NUXT_APPLE_APP_ID` et `NUXT_ANDROID_SHA256` (empreinte de la clé de signature de la Play
   Console, pas celle d'EAS).
+- **Logo définitif** : remplacer l'icône provisoire (fichiers de `apps/mobile/assets/images` :
+  `icon.png` 1024 px opaque, `android-icon-foreground.png` et `android-icon-monochrome.png` avec
+  le motif dans le cercle central de 61 %, `splash-icon.png`, `notification-icon.png` blanc sur
+  transparent, `favicon.png`).
 - **Fiches stores** : captures iPhone 6,9 pouces et téléphone Android, icône 512 px et image de
   présentation 1024 × 500 pour Google, description, mots-clés, URL d'assistance, catégorie
   Voyages, classification par âge.
