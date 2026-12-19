@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
+import { ApiError } from '@/lib/api';
 import { useTripId } from '@/trips/use-trip-id';
 
 import { newPlaceSession, useLookupPlace, usePlaceSearch } from './places-api';
@@ -67,23 +68,27 @@ export function PlaceField({
 
   const pick = async (suggestion: PlaceSuggestion) => {
     const mine = ++selection.current;
+    const place = suggestion.name.slice(0, 120);
+    // In the form at once, so a save before the lookup answers already has it (the API looks it up
+    // too); the lookup only brings its full address.
+    onChange({ place, placeId: suggestion.placeId, address: suggestion.detail });
     setPicking(suggestion.placeId);
+    setTyped(false);
     // The lookup ends this session: searches typed from now on start a new one.
     const ended = session;
     setSession(newPlaceSession());
-    let picked: PlaceValue;
+    let picked: PlaceValue | null;
     try {
       const details = await lookup(suggestion.placeId, ended);
-      picked = { place: suggestion.name.slice(0, 120), placeId: details.placeId, address: details.address };
-    } catch {
-      // Not found any more, or Google unreachable: the name alone, as typed.
-      picked = { place: suggestion.name.slice(0, 120), placeId: null, address: null };
+      picked = { place, placeId: details.placeId, address: details.address };
+    } catch (error) {
+      // Gone from Google: the name alone. Google unreachable: the pick stays, as the API keeps it.
+      picked = error instanceof ApiError && error.status === 404 ? { place, placeId: null, address: null } : null;
     }
-    // Typed over or picked again meanwhile (or gone): this answer is not wanted any more.
+    // Typed over, removed or picked again meanwhile (or gone): this answer is not wanted any more.
     if (mine !== selection.current) return;
     setPicking(null);
-    setTyped(false);
-    onChange(picked);
+    if (picked) onChange(picked);
   };
 
   /** An edit of the field itself: drops any lookup still on its way. */
@@ -111,7 +116,7 @@ export function PlaceField({
 
       {value.placeId ? (
         <View style={styles.picked}>
-          <Icon name="pin" size={16} color={colors.accentInk} />
+          {picking ? <ActivityIndicator size="small" color={colors.accentInk} /> : <Icon name="pin" size={16} color={colors.accentInk} />}
           <AppText variant="caption" style={styles.pickedText} numberOfLines={2}>
             {value.address ?? 'Lieu trouvé sur Google Maps'}
           </AppText>

@@ -33,10 +33,10 @@ describe('PlacesService.columnsFor', () => {
       order.push('allowed');
     });
 
-    const columns = await service().columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, allowed);
+    const write = await service().columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, allowed);
 
     expect(order).toEqual(['allowed', 'google']);
-    expect(columns).toMatchObject({ place: 'Alcázar', placeId: 'g-alcazar', placeLat: 37.38, placeLng: -5.99 });
+    expect(write(null)).toMatchObject({ place: 'Alcázar', placeId: 'g-alcazar', placeLat: 37.38, placeLng: -5.99 });
   });
 
   it('never asks Google for someone refused', async () => {
@@ -53,10 +53,11 @@ describe('PlacesService.columnsFor', () => {
     const allowed = vi.fn(async () => ({ placeId: 'g-alcazar' }));
     const places = service();
 
-    expect(await places.columnsFor({ place: 'Chez Paco' }, allowed)).toMatchObject({ place: 'Chez Paco', placeId: null, placeLat: null });
+    expect((await places.columnsFor({ place: 'Chez Paco' }, allowed))(null)).toMatchObject({ place: 'Chez Paco', placeId: null, placeLat: null });
     expect(allowed).not.toHaveBeenCalled();
 
-    expect(await places.columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, allowed)).toEqual({ place: 'Alcázar' });
+    const resent = await places.columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, allowed);
+    expect(resent({ placeId: 'g-alcazar' })).toEqual({ place: 'Alcázar' });
     expect(allowed).toHaveBeenCalledOnce();
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -64,9 +65,72 @@ describe('PlacesService.columnsFor', () => {
   it('keeps the place id without a position when Google cannot be reached', async () => {
     googleStub().mockRejectedValue(new TypeError('fetch failed'));
 
-    const columns = await service().columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, async () => {});
+    const write = await service().columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, async () => {});
 
-    expect(columns).toEqual({ place: 'Alcázar', placeId: 'g-alcazar', placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null });
+    expect(write(null)).toEqual({ place: 'Alcázar', placeId: 'g-alcazar', placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null });
+  });
+
+  it('does not keep the cache of a place sent again when another one was picked meanwhile', async () => {
+    const fetch = googleStub();
+
+    const resent = await service().columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, async () => ({ placeId: 'g-alcazar' }));
+
+    // Under the lock, someone else's place is stored now: the place sent wins, without the other's position.
+    expect(resent({ placeId: 'g-giralda' })).toEqual({ place: 'Alcázar', placeId: 'g-alcazar', placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null });
+    expect(resent(null)).toMatchObject({ place: 'Alcázar', placeId: 'g-alcazar', placeLat: null });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlacesService lookups kept in memory', () => {
+  const t0 = new Date('2026-12-19T12:00:00Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(t0);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('dates a cached place from when Google gave it, not from when it is saved', async () => {
+    const fetch = googleStub();
+    const places = service();
+    await places.lookup('g-alcazar');
+
+    vi.setSystemTime(new Date(t0.getTime() + 20 * 60_000));
+    const write = await places.columnsFor({ place: 'Alcázar', placeId: 'g-alcazar' }, async () => {});
+
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(write(null)).toMatchObject({ placeId: 'g-alcazar', placeRefreshedAt: t0 });
+  });
+
+  it('refreshes with a new lookup, dated then', async () => {
+    const fetch = googleStub();
+    const places = service();
+    await places.lookup('g-alcazar');
+
+    const later = new Date(t0.getTime() + 10 * 60_000);
+    vi.setSystemTime(later);
+
+    expect(await places.refreshed('g-alcazar')).toMatchObject({ details: { placeId: 'g-alcazar' }, fetchedAt: later });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops lookups past 30 minutes, and ask Google again', async () => {
+    const fetch = googleStub();
+    const places = service();
+    const kept = (places as unknown as { details: Map<string, unknown> }).details;
+    await places.lookup('g-alcazar');
+
+    vi.setSystemTime(new Date(t0.getTime() + 31 * 60_000));
+    await places.lookup('g-giralda');
+
+    expect([...kept.keys()]).toEqual(['g-giralda']);
+    await places.lookup('g-alcazar');
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 });
 

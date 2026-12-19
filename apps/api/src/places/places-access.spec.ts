@@ -88,3 +88,56 @@ describe('Places looked up on save', () => {
     expect(trips.withTripLock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('A place sent again unchanged', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Before the lock the idea or event still has the Alcázar; under it, someone else has picked the Giralda.
+  function racing() {
+    const fetch = vi.fn(async () => Response.json({}));
+    vi.stubGlobal('fetch', fetch);
+    const mine = { id: 'me', role: 'PARTICIPANT' as const };
+    const before = { id: itemId, tripId, authorId: 'me', placeId: 'g-alcazar', participants: [] };
+    const now = {
+      ...before,
+      placeId: 'g-giralda',
+      version: 4,
+      startDate: new Date('2026-10-20T00:00:00Z'),
+      endDate: null,
+      startTime: null,
+      endTime: null,
+    };
+    const written: Record<string, unknown>[] = [];
+    const update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      written.push(data);
+      throw new Error('written');
+    });
+    const tx = { idea: { findFirst: vi.fn(async () => now), update }, event: { findFirst: vi.fn(async () => now), update } };
+    const trips = {
+      member: vi.fn(async () => mine),
+      withTripLock: vi.fn(async (_actor: Actor, _tripId: string, fn: (db: unknown, locked: { me: typeof mine }) => Promise<unknown>) => fn(tx, { me: mine })),
+    };
+    const prisma = { idea: { findFirst: vi.fn(async () => before) }, event: { findFirst: vi.fn(async () => before) } };
+    const places = new PlacesService({ PLACES_SOURCE: 'google', GOOGLE_MAPS_API_KEY: 'test-key' } as unknown as Env, prisma as unknown as PrismaService);
+    const ideas = new IdeasService(prisma as unknown as PrismaService, trips as unknown as TripsService, places);
+    const events = new EventsService(prisma as unknown as PrismaService, trips as unknown as TripsService, {} as NotificationsService, places);
+    return { fetch, written, ideas, events };
+  }
+
+  it('is checked again under the lock, and never mixes its name with the other place’s position', async () => {
+    const { fetch, written, ideas, events } = racing();
+    // No version sent: nothing else would notice.
+    const resent = { place: 'Real Alcázar', placeId: 'g-alcazar' };
+
+    await expect(ideas.update(me, tripId, itemId, resent as UpdateIdeaInput)).rejects.toThrow('written');
+    await expect(events.update(me, tripId, itemId, resent as UpdateEventInput)).rejects.toThrow('written');
+
+    const kept = { place: 'Real Alcázar', placeId: 'g-alcazar', placeAddress: null, placeLat: null, placeLng: null, placeRefreshedAt: null };
+    expect(written).toHaveLength(2);
+    for (const data of written) expect(data).toMatchObject(kept);
+    // Google is not asked, before the lock or under it.
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

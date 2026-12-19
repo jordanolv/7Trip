@@ -141,6 +141,34 @@ describe('Places (e2e)', () => {
     }
   });
 
+  it('never saves a place’s name with the position of another one picked meanwhile', async () => {
+    const trip = await newTrip();
+    const idea = (
+      await api().post(`/v1/trips/${trip.id}/ideas`).set(lea.auth).send({ title: 'Visite', place: 'Real Alcázar', placeId: 'fixed-alcazar' }).expect(201)
+    ).body as Idea;
+    const places = app.get(PlacesService);
+    const columnsFor = places.columnsFor.bind(places);
+    // Léa sends her form again, unchanged and without a version; Jordan picks the cathedral just
+    // after her place was checked, before her write takes the trip lock.
+    const race = vi.spyOn(places, 'columnsFor').mockImplementationOnce(async (input, allowed) => {
+      const write = await columnsFor(input, allowed);
+      await api().patch(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(jordan.auth).send({ place: 'Cathédrale', placeId: 'fixed-giralda' }).expect(200);
+      return write;
+    });
+    try {
+      const saved = (
+        await api().patch(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(lea.auth).send({ title: 'Visite', place: 'Real Alcázar', placeId: 'fixed-alcazar' }).expect(200)
+      ).body as Idea;
+      // The last write wins, whole: the Alcázar, its position to come from the refresher.
+      expect(saved).toMatchObject({ place: 'Real Alcázar', placeId: 'fixed-alcazar', placeLocation: null });
+    } finally {
+      race.mockRestore();
+    }
+    await app.get(PlacesRefresher).tick(new Date());
+    const refreshed = (await api().get(`/v1/trips/${trip.id}/ideas/${idea.id}`).set(lea.auth).expect(200)).body as Idea;
+    expect(refreshed).toMatchObject({ placeId: 'fixed-alcazar', placeLocation: { lat: 37.3831 } });
+  });
+
   it('stops showing a position past 30 days, and clears it while Google stays unreachable, keeping the place', async () => {
     const prisma = app.get(PrismaService);
     const refresher = app.get(PlacesRefresher);

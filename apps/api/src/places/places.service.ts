@@ -15,6 +15,18 @@ const SEARCHES_PER_MINUTE = 60;
 /** Google's terms: an address or position is kept 30 days at most (docs/decisions.md, "Lieux"). */
 export const PLACE_CACHE_MAX_MS = 30 * 24 * 3600_000;
 
+/** A place's details, with when Google actually gave them (a lookup may come from the cache above). */
+export interface FetchedPlace {
+  details: PlaceDetails;
+  fetchedAt: Date;
+}
+
+/**
+ * The place columns to write, decided before the trip lock and applied under it with the place id
+ * stored then (null on create).
+ */
+export type PlaceWrite = (stored: { placeId: string | null } | null) => Partial<PlaceColumns>;
+
 /** The place columns of an idea or an event, as stored. */
 export interface PlaceColumns {
   place: string | null;
@@ -46,7 +58,8 @@ class PlaceNotFound extends Error {}
 @Injectable()
 export class PlacesService {
   private readonly logger = new Logger(PlacesService.name);
-  private readonly details = new Map<string, { value: PlaceDetails; until: number }>();
+  /** By place id, oldest fetch first. */
+  private readonly details = new Map<string, FetchedPlace>();
   private readonly searches = new Map<string, { count: number; since: number }>();
 
   constructor(
@@ -94,7 +107,7 @@ export class PlacesService {
   /** The address and position of a place. 404 when Google does not know it. */
   async lookup(placeId: string, session?: string): Promise<PlaceDetails> {
     try {
-      return await this.fetchDetails(placeId, session);
+      return (await this.fetchDetails(placeId, session)).details;
     } catch (error) {
       if (error instanceof PlaceNotFound) throw apiError(HttpStatus.NOT_FOUND, ApiErrorCode.NotFound, 'Lieu introuvable');
       throw error;
@@ -108,32 +121,39 @@ export class PlacesService {
    *
    * `allowed` runs before Google is asked: it throws when the caller may not write there (each
    * lookup costs), and gives the place stored now, so the same one sent again is not looked up anew.
-   * The write checks again under the trip lock.
+   * The write checks again under the trip lock, and so does the result: the cache kept for the same
+   * place is only kept if that place is still the one stored then.
    */
   async columnsFor(
     input: { place?: string | null; placeId?: string | null },
     allowed: () => Promise<{ placeId: string | null } | void>,
-  ): Promise<Partial<PlaceColumns>> {
+  ): Promise<PlaceWrite> {
     if (input.place === undefined) {
       if (input.placeId) throw apiError(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationFailed, 'Indique aussi le nom du lieu');
-      return {};
+      return () => ({});
     }
-    const placeId = input.place ? (input.placeId ?? null) : null;
-    if (!placeId) return { place: input.place, ...noLocation(null) };
+    const place = input.place;
+    const placeId = place ? (input.placeId ?? null) : null;
+    if (!placeId) return () => ({ place, ...noLocation(null) });
     const current = await allowed();
-    // The same place sent again with the rest of the form: its cache is kept as it is.
-    if (placeId === current?.placeId) return { place: input.place };
+    if (placeId === current?.placeId) {
+      // The same place sent again with the rest of the form: its cache is kept as it is. Unless
+      // someone picked another one meanwhile (a client sending no version): then the place sent is
+      // kept without a position, as when Google cannot be reached, rather than its name with the
+      // other place's address.
+      return (stored) => (stored?.placeId === placeId ? { place } : { place, ...noLocation(placeId) });
+    }
     try {
       const found = await this.fetchDetails(placeId);
-      return { place: input.place, ...locationColumns(found) };
+      return () => ({ place, ...locationColumns(found) });
     } catch (error) {
       if (error instanceof PlaceNotFound) throw apiError(HttpStatus.BAD_REQUEST, ApiErrorCode.ValidationFailed, 'Lieu introuvable');
-      return { place: input.place, ...noLocation(placeId) };
+      return () => ({ place, ...noLocation(placeId) });
     }
   }
 
   /** For the refresher: the place as Google has it now, null when it is gone. Throws when Google cannot be reached. */
-  async refreshed(placeId: string): Promise<PlaceDetails | null> {
+  async refreshed(placeId: string): Promise<FetchedPlace | null> {
     try {
       return await this.fetchDetails(placeId, undefined, { fresh: true });
     } catch (error) {
@@ -142,14 +162,15 @@ export class PlacesService {
     }
   }
 
-  private async fetchDetails(placeId: string, session?: string, { fresh = false } = {}): Promise<PlaceDetails> {
+  private async fetchDetails(placeId: string, session?: string, { fresh = false } = {}): Promise<FetchedPlace> {
+    this.evictExpired();
     const cached = this.details.get(placeId);
-    if (!fresh && cached && cached.until > Date.now()) return cached.value;
-    let value: PlaceDetails;
+    if (!fresh && cached) return cached;
+    let details: PlaceDetails;
     if (this.env.PLACES_SOURCE === 'fixed') {
       const place = FIXED_PLACES.find((candidate) => candidate.placeId === placeId);
       if (!place) throw new PlaceNotFound();
-      value = { placeId: place.placeId, address: place.address, lat: place.lat, lng: place.lng };
+      details = { placeId: place.placeId, address: place.address, lat: place.lat, lng: place.lng };
     } else {
       const params = new URLSearchParams({ languageCode: 'fr', ...(session && { sessionToken: session }) });
       // Essentials fields only: the name is the one from the suggestion, already known.
@@ -158,11 +179,23 @@ export class PlacesService {
       })) as { id?: string; formattedAddress?: string; location?: { latitude?: number; longitude?: number } };
       const { latitude, longitude } = body.location ?? {};
       if (typeof latitude !== 'number' || typeof longitude !== 'number') throw new PlaceNotFound();
-      value = { placeId: body.id ?? placeId, address: body.formattedAddress ?? null, lat: latitude, lng: longitude };
+      details = { placeId: body.id ?? placeId, address: body.formattedAddress ?? null, lat: latitude, lng: longitude };
     }
-    this.details.set(placeId, { value, until: Date.now() + DETAILS_CACHE_MS });
+    const fetched = { details, fetchedAt: new Date() };
+    // Deleted first, so the map stays in fetch order.
+    this.details.delete(placeId);
+    this.details.set(placeId, fetched);
     if (this.details.size > 5000) this.details.delete(this.details.keys().next().value!);
-    return value;
+    return fetched;
+  }
+
+  /** Drops the lookups older than DETAILS_CACHE_MS: the oldest come first. */
+  private evictExpired(): void {
+    const oldest = Date.now() - DETAILS_CACHE_MS;
+    for (const [placeId, { fetchedAt }] of this.details) {
+      if (fetchedAt.getTime() > oldest) break;
+      this.details.delete(placeId);
+    }
   }
 
   private async call(path: string, init: { method?: string; body?: string; headers?: Record<string, string> }): Promise<unknown> {
@@ -235,8 +268,9 @@ interface GooglePrediction {
 const unavailable = () =>
   apiError(HttpStatus.SERVICE_UNAVAILABLE, ApiErrorCode.PlacesUnavailable, 'La recherche de lieux est indisponible pour le moment');
 
-export function locationColumns(found: PlaceDetails): Omit<PlaceColumns, 'place'> {
-  return { placeId: found.placeId, placeAddress: found.address, placeLat: found.lat, placeLng: found.lng, placeRefreshedAt: new Date() };
+/** The cache columns of a place looked up, dated from when Google gave it: Google's 30 days run from then. */
+export function locationColumns({ details, fetchedAt }: FetchedPlace): Omit<PlaceColumns, 'place'> {
+  return { placeId: details.placeId, placeAddress: details.address, placeLat: details.lat, placeLng: details.lng, placeRefreshedAt: fetchedAt };
 }
 
 export function noLocation(placeId: string | null): Omit<PlaceColumns, 'place'> {

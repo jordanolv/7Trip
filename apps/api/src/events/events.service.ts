@@ -89,7 +89,7 @@ export class EventsService {
           category: input.category,
           ...schedule(input),
           ...details(input),
-          ...place,
+          ...place(null),
           participants: { create: input.participantIds.map((participantId) => ({ participantId })) },
         },
         include: EVENT_INCLUDE,
@@ -141,7 +141,8 @@ export class EventsService {
           ...(input.category !== undefined && { category: input.category }),
           ...schedule(merged),
           ...details(input),
-          ...place,
+          // Under the lock, with the place stored now.
+          ...place(event),
           ...(input.participantIds && { participants: { create: input.participantIds.map((participantId) => ({ participantId })) } }),
           version: { increment: 1 },
         },

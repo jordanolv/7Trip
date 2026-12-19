@@ -79,7 +79,7 @@ export class IdeasService {
     });
     return this.trips.withTripLock(actor, tripId, async (tx, { me }) => {
       const idea = await tx.idea.create({
-        data: { tripId, authorId: me.id, title: input.title, ...fields(input), ...place },
+        data: { tripId, authorId: me.id, title: input.title, ...fields(input), ...place(null) },
         include: IDEA_INCLUDE,
       });
       return toIdea(idea, me);
@@ -110,7 +110,8 @@ export class IdeasService {
         data: {
           ...(input.title !== undefined && { title: input.title }),
           ...fields(input),
-          ...place,
+          // Under the lock, with the place stored now.
+          ...place(idea),
           ...(input.status !== undefined && { status: input.status }),
           version: { increment: 1 },
         },

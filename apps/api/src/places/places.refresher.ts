@@ -50,6 +50,8 @@ export class PlacesRefresher implements OnApplicationBootstrap, OnModuleDestroy 
         await this.refresh(table, now);
       }
     } catch (error) {
+      // A database error ends this pass for both tables; the next pass starts over. Google errors
+      // never get here: refresh() stops at the first one and leaves the rest for the next pass.
       this.logger.error(`Refreshing places failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       this.running = false;
