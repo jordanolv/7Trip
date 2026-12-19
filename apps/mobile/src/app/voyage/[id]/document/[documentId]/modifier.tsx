@@ -1,13 +1,13 @@
 import { ApiErrorCode, type TripDocument } from '@7trip/shared';
-import { colors } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { DocumentForm, documentFields, documentFormErrors, documentFormValues, type DocumentFormValues } from '@/documents/document-form';
 import { useDocument, useUpdateDocument } from '@/documents/documents-api';
 import { ApiError } from '@/lib/api';
@@ -22,13 +22,17 @@ export default function ModifierDocumentScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Modifier le document" />
-      {doc.data ? (
-        <ModifierDocument tripId={tripId} doc={doc.data} />
-      ) : (
-        <View style={styles.center}>
-          {doc.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{doc.error?.message}</AppText>}
-        </View>
-      )}
+      <QueryState
+        query={doc}
+        keepData
+        texts={{
+          loading: 'Chargement du document…',
+          error: 'Impossible de charger le document',
+          notFound: { title: 'Document indisponible', message: 'Ce document n’est plus disponible : il a été supprimé ou rendu privé.' },
+        }}
+      >
+        {(data) => <ModifierDocument tripId={tripId} doc={data} />}
+      </QueryState>
     </>
   );
 }
@@ -63,19 +67,10 @@ function ModifierDocument({ tripId, doc }: { tripId: string; doc: TripDocument }
     <FormScreen footer={<Button title="Enregistrer" loading={submit.loading} onPress={() => void submit.run()} />}>
       <DocumentForm tripId={tripId} values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} adding={false} />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-});

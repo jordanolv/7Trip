@@ -1,58 +1,49 @@
 import type { TripDetail } from '@7trip/shared';
-import { colors, spacing } from '@7trip/ui-tokens';
+import { colors } from '@7trip/ui-tokens';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/ui/app-text';
+import { isNotFound, QueryState } from '@/components/query-states';
 import { Button } from '@/components/ui/button';
-import { ApiError } from '@/lib/api';
 
-/** Loading and error states shared by every trip screen. */
+/**
+ * Loading, offline and error states shared by every trip screen. A 404 (trip deleted, or no longer
+ * a member) replaces what was shown, except with `keepData`: a form being filled in stays, and
+ * saving says what happened.
+ */
 export function TripQueryState({
   query,
+  keepData,
   children,
 }: {
   query: UseQueryResult<TripDetail>;
+  keepData?: boolean;
   children: (trip: TripDetail) => ReactNode;
 }) {
-  if (query.data) return <>{children(query.data)}</>;
-
-  if (query.isPending) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
-    );
-  }
-
-  const notFound = query.error instanceof ApiError && query.error.status === 404;
+  if (query.data && (keepData || !isNotFound(query.error))) return <>{children(query.data)}</>;
   return (
-    <View style={styles.center}>
-      <AppText variant="heading" style={styles.text}>
-        {notFound ? 'Voyage introuvable' : 'Impossible de charger le voyage'}
-      </AppText>
-      <AppText tone="secondary" style={styles.text}>
-        {notFound ? 'Il a peut-être été supprimé, ou tu n’en fais plus partie.' : query.error?.message}
-      </AppText>
-      {notFound ? (
-        <Button title="Retour à mes voyages" variant="soft" onPress={() => router.dismissTo('/')} />
-      ) : (
-        <Button title="Réessayer" variant="soft" onPress={() => void query.refetch()} />
-      )}
+    <View style={styles.screen}>
+      <QueryState
+        query={query}
+        keepData={keepData}
+        texts={{
+          loading: 'Chargement du voyage…',
+          error: 'Impossible de charger le voyage',
+          notFound: {
+            title: 'Voyage introuvable',
+            message: 'Il a peut-être été supprimé, ou tu n’en fais plus partie.',
+            action: <Button title="Retour à mes voyages" variant="secondary" onPress={() => router.dismissTo('/')} />,
+          },
+        }}
+      >
+        {children}
+      </QueryState>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xl,
-    backgroundColor: colors.background,
-  },
-  text: { textAlign: 'center' },
+  screen: { flex: 1, backgroundColor: colors.background },
 });

@@ -2,12 +2,14 @@ import { ApiErrorCode, EVENT_CONFLICT_GROUPS, chooseVersion, mergeEdits, schedul
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { useAuth } from '@/auth/auth-context';
 import { EventConflict, type ConflictGroup, type EventFields } from '@/events/event-conflict';
@@ -46,9 +48,16 @@ export default function ModifierEvenementScreen() {
     return (
       <>
         <ScreenHeader mode="close" title="Modifier l’événement" />
-        <View style={styles.center}>
-          {event.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{event.error?.message}</AppText>}
-        </View>
+        <QueryState
+          query={event}
+          texts={{
+            loading: 'Chargement de l’événement…',
+            error: 'Impossible de charger l’événement',
+            notFound: { title: 'Événement introuvable', message: 'Il a peut-être été retiré du planning.' },
+          }}
+        >
+          {() => null}
+        </QueryState>
       </>
     );
   }
@@ -180,9 +189,9 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
             people={tripPeople(trip.data, conflict.latest)}
           />
           {save.error || Object.keys({ ...save.fieldErrors, ...errors }).length ? (
-            <AppText variant="caption" tone="danger">
+            <FormError>
               {save.error ?? Object.values({ ...save.fieldErrors, ...errors })[0]}
-            </AppText>
+            </FormError>
           ) : null}
           <Button title="Modifier le résultat à la main" variant="soft" disabled={unresolved} onPress={() => editMerged(conflict)} />
         </FormScreen>
@@ -211,9 +220,9 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
         </Pressable>
 
         {save.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {save.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>
@@ -221,7 +230,6 @@ function ModifierEvenement({ tripId, event }: { tripId: string; event: TripEvent
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
   delete: {
     flexDirection: 'row',
     alignItems: 'center',

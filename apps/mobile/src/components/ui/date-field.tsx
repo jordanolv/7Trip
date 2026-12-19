@@ -40,6 +40,7 @@ export function DateField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${label} : ${value ? formatDate(value) : 'non définie'}`}
+          accessibilityState={{ expanded: open }}
           onPress={() => setOpen((o) => !o)}
           style={styles.main}
         >

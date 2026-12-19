@@ -15,14 +15,17 @@ import {
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState, ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { useEvents } from '@/events/events-api';
 import { EventIcon, eventDays, eventPeople, eventStyle } from '@/events/event-visuals';
+import { hitSlopFor } from '@/lib/a11y';
+import { errorMessage } from '@/lib/api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTrip } from '@/trips/trips-api';
 import { useTripId } from '@/trips/use-trip-id';
@@ -100,25 +103,16 @@ export default function PlanningScreen() {
         </Pressable>
       </View>
 
-      {events.isPending ? (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
+      {isWaitingForNetwork(events) ? (
+        <OfflineState />
+      ) : events.isPending ? (
+        <LoadingState label="Chargement du planning…" />
       ) : events.isError && !events.data ? (
-        <View style={styles.empty}>
-          <AppText variant="heading">Impossible de charger le planning</AppText>
-          <AppText tone="secondary">{events.error.message}</AppText>
-          <Button title="Réessayer" variant="soft" onPress={() => void events.refetch()} />
-        </View>
+        <ErrorState title="Impossible de charger le planning" message={errorMessage(events.error)} onRetry={() => void events.refetch()} retrying={events.isFetching} />
       ) : days.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Icon name="calendar" color={colors.accentInk} size={26} />
-          </View>
-          <AppText variant="heading">Rien au planning pour l’instant</AppText>
-          <AppText tone="secondary">
-            Une visite, un resto, un train, l’hôtel… Ajoute un événement, ou planifie une idée depuis la boîte à idées.
-          </AppText>
+        <EmptyState icon="calendar" title="Rien au planning pour l’instant" text="Une visite, un resto, un train, l’hôtel… Ajoute un événement, ou planifie une idée depuis la boîte à idées.">
           <Button title="Ajouter un événement" onPress={add} icon={<Icon name="plus" color={colors.surface} size={20} />} />
-        </View>
+        </EmptyState>
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
@@ -147,6 +141,7 @@ export default function PlanningScreen() {
               const active = key === filter;
               return (
                 <Pressable
+                  hitSlop={hitSlopFor(36)}
                   key={key}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
@@ -309,7 +304,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
-  loading: { marginTop: spacing.xxl },
   days: { gap: spacing.sm, paddingTop: spacing.xs },
   day: { width: 52, height: 66, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', gap: 1 },
   dayActive: { backgroundColor: colors.ink },
@@ -363,16 +357,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   outside: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', backgroundColor: colors.infoTint, borderRadius: 12, padding: 10 },
   outsideText: { flex: 1, fontFamily: fontFamily.medium, fontSize: 12, lineHeight: 17, color: colors.infoInk },
-  empty: { backgroundColor: colors.surface, borderRadius: 22, padding: spacing.xl, gap: spacing.sm },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   none: { alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
   noneText: { textAlign: 'center' },
 });

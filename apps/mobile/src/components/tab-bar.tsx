@@ -29,6 +29,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: T
           const { options } = descriptors[route.key]!;
           const focused = state.index === index;
           const color = focused ? colors.accent : colors.inkSecondary;
+          // The label is text on the green tint: accentInk passes 4.5:1 there, accent does not (4.4:1).
+          const labelColor = focused ? colors.accentInk : colors.inkSecondary;
           const label = options.title ?? route.name;
           const badge = options.tabBarBadge;
 
@@ -50,11 +52,12 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: T
                 {options.tabBarIcon?.({ focused, color, size: 24 })}
                 {badge ? (
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{typeof badge === 'number' && badge > 9 ? '9+' : badge}</Text>
+                    <Text maxFontSizeMultiplier={1.3} style={styles.badgeText}>{typeof badge === 'number' && badge > 9 ? '9+' : badge}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text numberOfLines={1} style={[styles.label, compact && styles.labelCompact, { color }, focused && styles.labelActive]}>
+              {/* Capped like the system tab bars: the bar keeps its height, the label its line. */}
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.label, compact && styles.labelCompact, { color: labelColor }, focused && styles.labelActive]}>
                 {label}
               </Text>
             </Pressable>
@@ -77,7 +80,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.chip,
   },
   barCompact: { gap: spacing.xs },
-  item: { flex: 1, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  item: { flex: 1, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 3 },
   itemActive: { backgroundColor: colors.accentTint },
   label: { fontFamily: fontFamily.medium, fontSize: 12 },
   labelCompact: { fontSize: 11 },

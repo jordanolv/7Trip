@@ -2,14 +2,17 @@ import { ApiErrorCode, updateIdeaRequestSchema, type Idea } from '@7trip/shared'
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { IdeaForm, ideaFormValues, type IdeaFormValues } from '@/ideas/idea-form';
+import { IDEA_TEXTS } from '@/ideas/idea-visuals';
 import { useDeleteIdea, useIdea, useUpdateIdea } from '@/ideas/ideas-api';
 import { ApiError, errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
@@ -25,9 +28,9 @@ export default function ModifierIdeeScreen() {
     return (
       <>
         <ScreenHeader mode="close" title="Modifier l’idée" />
-        <View style={styles.center}>
-          {idea.isPending ? <ActivityIndicator color={colors.accent} /> : <AppText tone="secondary">{idea.error?.message}</AppText>}
-        </View>
+        <QueryState query={idea} texts={IDEA_TEXTS}>
+          {() => null}
+        </QueryState>
       </>
     );
   }
@@ -105,9 +108,9 @@ function ModifierIdee({ tripId, idea }: { tripId: string; idea: Idea }) {
         </Pressable>
 
         {save.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {save.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>
@@ -115,7 +118,6 @@ function ModifierIdee({ tripId, idea }: { tripId: string; idea: Idea }) {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, backgroundColor: colors.background },
   delete: {
     flexDirection: 'row',
     alignItems: 'center',

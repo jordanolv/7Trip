@@ -1,7 +1,8 @@
 import { colors, radii } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { ActionRow } from '@/components/action-row';
 import { Sheet } from '@/components/sheet';
 import { can } from '@/trips/permissions';
@@ -15,7 +16,8 @@ import { useConfirmLeaveTrip } from '@/trips/use-confirm-leave-trip';
  */
 export default function TripMenuSheet() {
   const { id, ouvrir } = useLocalSearchParams<{ id: string; ouvrir?: string }>();
-  const detail = useTrip(id).data;
+  const query = useTrip(id);
+  const detail = query.data;
   const summary = useMyTrips().data?.find((t) => t.id === id);
   const trip = detail ?? summary;
   const confirmDelete = useConfirmDeleteTrip({ id, title: trip?.title ?? '' });
@@ -24,7 +26,17 @@ export default function TripMenuSheet() {
   if (!trip) {
     return (
       <Sheet title="Voyage">
-        <ActivityIndicator color={colors.accent} />
+        <QueryState
+          query={query}
+          layout="card"
+          texts={{
+            loading: 'Chargement du voyage…',
+            error: 'Impossible de charger le voyage',
+            notFound: { title: 'Voyage introuvable', message: 'Il a peut-être été supprimé, ou tu n’en fais plus partie.' },
+          }}
+        >
+          {() => null}
+        </QueryState>
       </Sheet>
     );
   }

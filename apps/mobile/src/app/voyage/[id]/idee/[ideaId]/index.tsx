@@ -2,16 +2,18 @@ import { ApiErrorCode, IDEA_CATEGORY_LABELS, IDEA_STATUSES, IDEA_STATUS_LABELS, 
 import { colors, fontFamily, spacing } from '@7trip/ui-tokens';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isNotFound, QueryState } from '@/components/query-states';
 import { Avatar } from '@/components/avatar';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { CategoryIcon, IdeaStatusChip, categoryStyle } from '@/ideas/idea-visuals';
+import { CategoryIcon, IDEA_TEXTS, IdeaStatusChip, categoryStyle } from '@/ideas/idea-visuals';
 import { useIdea, useUpdateIdea } from '@/ideas/ideas-api';
+import { hitSlopFor } from '@/lib/a11y';
 import { ApiError, errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useTripId } from '@/trips/use-trip-id';
@@ -23,25 +25,14 @@ export default function IdeeScreen() {
   const idea = useIdea(tripId, ideaId);
 
   // A 404 wins over cached data: the idea was deleted by someone else since it was loaded.
-  const notFound = idea.error instanceof ApiError && idea.error.status === 404;
-  if (idea.data && !notFound) return <IdeeDetail tripId={tripId} idea={idea.data} />;
+  if (idea.data && !isNotFound(idea.error)) return <IdeeDetail tripId={tripId} idea={idea.data} />;
 
   return (
     <>
       <ScreenHeader />
-      <View style={styles.center}>
-        {idea.isPending ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <>
-            <AppText variant="heading">{notFound ? 'Idée introuvable' : 'Impossible de charger l’idée'}</AppText>
-            <AppText tone="secondary" style={styles.centerText}>
-              {notFound ? 'Elle a peut-être été supprimée.' : idea.error?.message}
-            </AppText>
-            {notFound ? null : <Button title="Réessayer" variant="soft" onPress={() => void idea.refetch()} />}
-          </>
-        )}
-      </View>
+      <QueryState query={idea} texts={IDEA_TEXTS}>
+        {() => null}
+      </QueryState>
     </>
   );
 }
@@ -120,6 +111,7 @@ function IdeeDetail({ tripId, idea }: { tripId: string; idea: Idea }) {
                 const active = status === idea.status;
                 return (
                   <Pressable
+                    hitSlop={hitSlopFor(38)}
                     key={status}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active, busy: update.isPending }}
@@ -208,8 +200,6 @@ const PLANNED_INK = '#1F5F7A';
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },
-  centerText: { textAlign: 'center' },
   hero: { height: 240, paddingHorizontal: 14 },
   heroBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroIcon: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: spacing.xl },

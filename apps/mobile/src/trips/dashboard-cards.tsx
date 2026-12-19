@@ -23,6 +23,7 @@ import { Avatar } from '@/components/avatar';
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { EventIcon, eventStyle } from '@/events/event-visuals';
+import { hitSlopFor } from '@/lib/a11y';
 
 /**
  * The local day and time, kept current while the screen stays open: "Maintenant" and "À venir"
@@ -86,7 +87,7 @@ export function TodayCard({ tripId, events, documents, today, now }: { tripId: s
         </Pressable>
       ) : null}
       {others.map((event) => (
-        <Pressable key={event.id} accessibilityRole="button" onPress={() => open(event)} style={styles.line}>
+        <Pressable key={event.id} accessibilityRole="button" onPress={() => open(event)} hitSlop={hitSlopFor(40)} style={styles.line}>
           <Text style={styles.time}>{event.startTime && event.startDate === today ? event.startTime : 'Journée'}</Text>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.flex}>
             {event.title}
@@ -106,7 +107,7 @@ export function NextCard({ tripId, events, today, now }: { tripId: string; event
     <View style={styles.card}>
       <CardHeader title="À venir" link="Planning" onLink={() => router.navigate(`/voyage/${tripId}/planning` as Href)} />
       {next.map((event) => (
-        <Pressable key={event.id} accessibilityRole="button" onPress={() => router.push(`/voyage/${tripId}/evenement/${event.id}` as Href)} style={styles.line}>
+        <Pressable key={event.id} accessibilityRole="button" onPress={() => router.push(`/voyage/${tripId}/evenement/${event.id}` as Href)} hitSlop={hitSlopFor(40)} style={styles.line}>
           <Text style={styles.day}>
             {event.startDate === today ? 'Auj.' : `${weekdayShort(event.startDate)} ${formatDayMonth(event.startDate)}`}
           </Text>
@@ -136,7 +137,7 @@ export function ReimbursementsCard({ tripId, balances, meId }: { tripId: string;
               {t.from.id === meId ? `Tu dois ${formatMoney(t.amountMinor, balances.currency)} à ${t.to.displayName}` : `${t.from.displayName} te doit ${formatMoney(t.amountMinor, balances.currency)}`}
             </AppText>
           </View>
-          <Pressable accessibilityRole="button" onPress={settle} style={styles.settle}>
+          <Pressable accessibilityRole="button" onPress={settle} hitSlop={hitSlopFor(40)} style={styles.settle}>
             <Text style={styles.settleText}>{t.from.id === meId ? 'Régler' : 'Voir'}</Text>
           </Pressable>
         </View>

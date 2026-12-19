@@ -1,9 +1,10 @@
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EmptyState, ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -13,6 +14,7 @@ import { BudgetView } from '@/finances/budget-view';
 import { myParticipantId } from '@/finances/expense-people';
 import { ExpenseList, FinanceSummary } from '@/finances/expense-list';
 import { useBalances, useBudget, useExpenses } from '@/finances/finances-api';
+import { errorMessage } from '@/lib/api';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useTrip } from '@/trips/trips-api';
 import { useTripId } from '@/trips/use-trip-id';
@@ -56,7 +58,9 @@ export default function FinancesScreen() {
   const add = () => router.push(`/voyage/${tripId}/depense/nouvelle` as Href);
   const meId = trip.data ? myParticipantId(trip.data) : null;
   const loading = expenses.isPending || balances.isPending || !meId;
-  const failed = (expenses.isError && !expenses.data) || (balances.isError && !balances.data);
+  // The trip gives who "me" is: without it, the screen would wait for good.
+  const failedQuery = [expenses, balances, trip].find((query) => query.isError && !query.data);
+  const offline = [expenses, balances, trip].some(isWaitingForNetwork);
 
   return (
     <ScrollView
@@ -88,39 +92,40 @@ export default function FinancesScreen() {
         onChange={setSection}
       />
 
-      {failed ? (
-        <View style={styles.empty}>
-          <AppText variant="heading">Impossible de charger les finances</AppText>
-          <AppText tone="secondary">{(expenses.error ?? balances.error)?.message}</AppText>
-          <Button title="Réessayer" variant="soft" onPress={refresh} />
-        </View>
+      {failedQuery ? (
+        <ErrorState
+          title="Impossible de charger les finances"
+          message={errorMessage(failedQuery.error)}
+          onRetry={() => {
+            refresh();
+            void trip.refetch();
+          }}
+          retrying={[expenses, balances, trip].some((query) => query.isFetching)}
+        />
+      ) : offline ? (
+        <OfflineState />
       ) : loading || !balances.data || !expenses.data ? (
-        <ActivityIndicator color={colors.accent} style={styles.loading} />
+        <LoadingState label="Chargement des finances…" />
       ) : section === 'budget' ? (
         budget.data && trip.data ? (
           <BudgetView trip={trip.data} budget={budget.data} />
         ) : budget.isError ? (
-          <View style={styles.empty}>
-            <AppText variant="heading">Impossible de charger ton budget</AppText>
-            <AppText tone="secondary">{budget.error.message}</AppText>
-            <Button title="Réessayer" variant="soft" onPress={refresh} />
-          </View>
+          <ErrorState title="Impossible de charger ton budget" message={errorMessage(budget.error)} onRetry={refresh} retrying={budget.isFetching} />
+        ) : isWaitingForNetwork(budget) ? (
+          <OfflineState />
         ) : (
-          <ActivityIndicator color={colors.accent} style={styles.loading} />
+          <LoadingState label="Chargement de ton budget…" />
         )
       ) : section === 'balances' ? (
         <BalancesView tripId={tripId} balances={balances.data} meId={meId} organizer={trip.data?.myRole === 'ORGANIZER'} />
       ) : expenses.data.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Icon name="coins" color={colors.accentInk} size={26} />
-          </View>
-          <AppText variant="heading">Aucune dépense pour l’instant</AppText>
-          <AppText tone="secondary">
-            Le resto, l’essence, les billets… Note qui a payé et pour qui : 7Trip calcule qui doit combien à qui.
-          </AppText>
+        <EmptyState
+          icon="coins"
+          title="Aucune dépense pour l’instant"
+          text="Le resto, l’essence, les billets… Note qui a payé et pour qui : 7Trip calcule qui doit combien à qui."
+        >
           <Button title="Ajouter une dépense" onPress={add} icon={<Icon name="plus" color={colors.surface} size={20} />} />
-        </View>
+        </EmptyState>
       ) : (
         <>
           <FinanceSummary balances={balances.data} />
@@ -148,16 +153,5 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
-  },
-  loading: { marginTop: spacing.xxl },
-  empty: { backgroundColor: colors.surface, borderRadius: 22, padding: spacing.xl, gap: spacing.sm },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
   },
 });

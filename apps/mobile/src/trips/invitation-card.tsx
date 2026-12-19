@@ -4,8 +4,11 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
 import { AppText } from '@/components/ui/app-text';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor, useAnnounce } from '@/lib/a11y';
 import { errorMessage } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { invitationUrl } from '@/lib/invitation-link';
@@ -20,6 +23,7 @@ export function InvitationCard({ trip }: { trip: TripDetail }) {
   const [notice, setNotice] = useState<string | null>(null);
   const canRenew = can('renewInvitation', trip);
   const url = invitation.data ? invitationUrl(invitation.data.code) : null;
+  useAnnounce(notice);
 
   const copy = async () => {
     if (!url) return;
@@ -64,21 +68,48 @@ export function InvitationCard({ trip }: { trip: TripDetail }) {
             {invitation.data.code}
           </Text>
         ) : invitation.isError ? (
-          <AppText variant="caption" tone="danger" style={styles.flex}>
+          <FormError style={styles.flex}>
             {errorMessage(invitation.error)}
+          </FormError>
+        ) : isWaitingForNetwork(invitation) ? (
+          <AppText variant="caption" tone="secondary" style={styles.flex}>
+            Le lien s’affichera avec le réseau.
           </AppText>
         ) : (
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accent} accessibilityLabel="Chargement du lien d’invitation" />
         )}
-        <Pressable accessibilityRole="button" onPress={() => void copy()} disabled={!url} style={styles.copy}>
-          <Icon name="copy" color={colors.accentInk} size={16} />
-          <AppText variant="label" style={{ color: colors.accentInk }}>
-            Copier
-          </AppText>
-        </Pressable>
+        {invitation.isError && !url ? (
+          <Pressable accessibilityRole="button" onPress={() => void invitation.refetch()} hitSlop={hitSlopFor(40)} style={styles.copy}>
+            <Icon name="refresh" color={colors.accentInk} size={16} />
+            <AppText variant="label" style={{ color: colors.accentInk }}>
+              Réessayer
+            </AppText>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Copier le lien d’invitation"
+            accessibilityState={{ disabled: !url }}
+            onPress={() => void copy()}
+            disabled={!url}
+            hitSlop={hitSlopFor(40)}
+            style={styles.copy}
+          >
+            <Icon name="copy" color={colors.accentInk} size={16} />
+            <AppText variant="label" style={{ color: colors.accentInk }}>
+              Copier
+            </AppText>
+          </Pressable>
+        )}
       </View>
 
-      <Pressable accessibilityRole="button" onPress={share} disabled={!url} style={[styles.shareButton, !url && styles.disabled]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !url }}
+        onPress={share}
+        disabled={!url}
+        style={[styles.shareButton, !url && styles.disabled]}
+      >
         <Icon name="share" color={colors.surface} size={20} />
         <AppText variant="bodyStrong" style={{ color: colors.surface }}>
           Partager le lien
@@ -86,7 +117,7 @@ export function InvitationCard({ trip }: { trip: TripDetail }) {
       </Pressable>
 
       {canRenew ? (
-        <Pressable accessibilityRole="button" onPress={confirmRenew} style={styles.renew}>
+        <Pressable accessibilityRole="button" onPress={confirmRenew} hitSlop={hitSlopFor(40)} style={styles.renew}>
           <Icon name="refresh" color={colors.inkTertiary} size={18} />
           <AppText variant="label" style={{ color: colors.inkTertiary }}>
             Révoquer et renouveler

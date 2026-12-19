@@ -4,10 +4,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { DocumentForm, documentFields, documentFormErrors, newDocumentForm, type DocumentFormValues } from '@/documents/document-form';
 import { useAddDocument } from '@/documents/documents-api';
 import { useEvent } from '@/events/events-api';
@@ -30,7 +31,8 @@ export default function NouveauDocumentScreen() {
 function FromEvent({ tripId, eventId }: { tripId: string; eventId: string }) {
   const event = useEvent(tripId, eventId);
   // Deleted meanwhile: a plain new document.
-  if (event.isPending) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
+  // Offline it is not waited for: the form opens unlinked (and saving waits for the network anyway).
+  if (event.isPending && !isWaitingForNetwork(event)) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
   return <NouveauDocument tripId={tripId} event={event.data ?? null} />;
 }
 
@@ -55,9 +57,9 @@ function NouveauDocument({ tripId, event }: { tripId: string; event: TripEvent |
     >
       <DocumentForm tripId={tripId} values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} adding />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

@@ -2,15 +2,18 @@ import { localIsoDate, portfolioOf } from '@7trip/shared';
 import { colors, radii, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-context';
 import { Card, PortfolioCard, Stat, VisitedMap } from '@/components/portfolio';
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { TopoLines } from '@/components/topo-lines';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { errorMessage } from '@/lib/api';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { useMyTrips } from '@/trips/trips-api';
 
 /**
@@ -28,8 +31,10 @@ export default function PortfolioScreen() {
   useFocusEffect(useCallback(() => setToday(localIsoDate()), []));
   const refresh = () => {
     setToday(localIsoDate());
-    void trips.refetch();
+    return trips.refetch();
   };
+  // Follows the pull only, as on the other lists: not every background refetch, nor a paused one offline.
+  const pull = usePullRefresh(refresh);
   const portfolio = useMemo(() => portfolioOf(trips.data ?? [], today), [trips.data, today]);
   const signedIn = status === 'signedIn';
 
@@ -40,14 +45,12 @@ export default function PortfolioScreen() {
         <Button title="Se connecter ou créer un compte" onPress={() => router.push('/auth')} />
       </Card>
     );
+  } else if (isWaitingForNetwork(trips)) {
+    body = <OfflineState />;
   } else if (trips.isPending) {
-    body = <ActivityIndicator color={colors.accent} style={styles.loading} accessibilityLabel="Chargement du portfolio" />;
+    body = <LoadingState label="Chargement de ton portfolio…" />;
   } else if (trips.isError && !trips.data) {
-    body = (
-      <Card title="Impossible de charger ton portfolio" text={trips.error.message}>
-        <Button title="Réessayer" variant="secondary" onPress={refresh} />
-      </Card>
-    );
+    body = <ErrorState title="Impossible de charger ton portfolio" message={errorMessage(trips.error)} onRetry={() => void refresh()} retrying={trips.isFetching} />;
   } else if (portfolio.trips.length === 0) {
     body = (
       <Card
@@ -79,12 +82,12 @@ export default function PortfolioScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxl }]}
         refreshControl={
-          signedIn ? <RefreshControl refreshing={trips.isRefetching} onRefresh={refresh} tintColor={colors.accent} /> : undefined
+          signedIn ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.accent} /> : undefined
         }
       >
         <View style={styles.header}>
           <AppText variant="display">Portfolio</AppText>
-          <View style={styles.privateChip} accessibilityLabel="Portfolio privé : toi seul le vois">
+          <View accessible style={styles.privateChip} accessibilityLabel="Portfolio privé : toi seul le vois">
             <Icon name="lock" size={12} strokeWidth={2.6} color={colors.inkTertiary} />
             <AppText variant="label" style={styles.privateText}>
               Privé
@@ -117,7 +120,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   privateText: { fontSize: 12, color: colors.inkTertiary },
-  loading: { marginTop: spacing.xxl },
   stats: { flexDirection: 'row', gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   soon: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.infoTint, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },

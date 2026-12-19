@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { hitSlopFor } from '@/lib/a11y';
 import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
 
@@ -25,10 +26,10 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
       <View style={styles.header}>
         {/* Same width as the close button, so the title stays centred. */}
         <View style={styles.side} />
-        <AppText variant="heading" style={styles.title}>
+        <AppText variant="heading" accessibilityRole="header" style={styles.title}>
           {title}
         </AppText>
-        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={close} style={styles.close}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={close} hitSlop={hitSlopFor(36)} style={styles.close}>
           <Icon name="close" size={22} />
         </Pressable>
       </View>

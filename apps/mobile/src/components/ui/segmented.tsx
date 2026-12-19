@@ -1,6 +1,8 @@
 import { colors, fontFamily } from '@7trip/ui-tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { hitSlopFor } from '@/lib/a11y';
+
 export function Segmented<T extends string>({
   options,
   value,
@@ -17,6 +19,7 @@ export function Segmented<T extends string>({
         return (
           <Pressable
             key={option.value}
+            hitSlop={hitSlopFor(38)}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
             onPress={() => onChange(option.value)}

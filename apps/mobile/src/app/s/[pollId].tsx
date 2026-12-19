@@ -1,12 +1,12 @@
 import { parseInvitationCode } from '@7trip/shared';
-import { colors, spacing } from '@7trip/ui-tokens';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { errorMessage } from '@/lib/api';
 import { usePollLink } from '@/polls/polls-api';
 
 /**
@@ -27,8 +27,7 @@ export default function PollLinkScreen() {
   if (poll.isError) {
     return (
       <Sheet title="Sondage">
-        <AppText tone="secondary">{poll.error.message}</AppText>
-        <Button title="Réessayer" onPress={() => void poll.refetch()} />
+        <ErrorState title="Impossible d’ouvrir le sondage" message={errorMessage(poll.error)} onRetry={() => void poll.refetch()} retrying={poll.isFetching} />
       </Sheet>
     );
   }
@@ -41,12 +40,6 @@ export default function PollLinkScreen() {
     );
   }
   return (
-    <Sheet title="Sondage">
-      <ActivityIndicator color={colors.accent} style={styles.loading} />
-    </Sheet>
+    <Sheet title="Sondage">{isWaitingForNetwork(poll) ? <OfflineState /> : <LoadingState label="Ouverture du sondage…" />}</Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  loading: { marginVertical: spacing.xl },
-});

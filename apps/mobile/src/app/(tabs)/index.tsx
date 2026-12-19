@@ -2,16 +2,19 @@ import { localIsoDate, sortTrips, tripPhase, type TripPhase } from '@7trip/share
 import { colors, fontFamily, radii, spacing } from '@7trip/ui-tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { useAuth } from '@/auth/auth-context';
 import { Avatar } from '@/components/avatar';
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { TopoLines } from '@/components/topo-lines';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
+import { errorMessage } from '@/lib/api';
 import { takePendingInvitation } from '@/lib/invitation-link';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
 import { TripCard } from '@/trips/trip-card';
@@ -144,16 +147,12 @@ function SignedInContent({
         </Pressable>
       ) : null}
 
-      {trips.isPending ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.xxl }} />
-      ) : trips.isError ? (
-        <View style={styles.card}>
-          <View style={styles.cardBody}>
-            <AppText variant="heading">Impossible de charger tes voyages</AppText>
-            <AppText tone="secondary">{trips.error.message}</AppText>
-            <Button title="Réessayer" variant="soft" onPress={() => void trips.refetch()} />
-          </View>
-        </View>
+      {isWaitingForNetwork(trips) ? (
+        <OfflineState />
+      ) : trips.isPending ? (
+        <LoadingState label="Chargement de tes voyages…" skeleton="cards" />
+      ) : trips.isError && !trips.data ? (
+        <ErrorState title="Impossible de charger tes voyages" message={errorMessage(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
       ) : trips.data.length === 0 ? (
         <View style={styles.card}>
           <RouteIllustration />
@@ -172,6 +171,7 @@ function SignedInContent({
               const active = filter === key;
               return (
                 <Pressable
+                  hitSlop={hitSlopFor(40)}
                   key={key}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
@@ -208,16 +208,29 @@ function VisitorContent() {
     guestTrips.flatMap((query) => (query.data ? [query.data] : [])),
     today,
   );
-  const loading = guestTrips.some((query) => query.isPending);
+  // Offline, a trip never loaded on this device waits for the network: no endless spinner.
+  const loading = guestTrips.some((query) => query.isPending && !isWaitingForNetwork(query));
+  // Guest trips this device has a session for but cannot show: offline with no saved copy, or failed.
+  const waiting = guestTrips.some(isWaitingForNetwork);
+  const failed = guestTrips.filter((query) => query.isError && !query.data);
 
-  if (trips.length > 0 || loading) {
+  if (trips.length > 0 || loading || waiting || failed.length > 0) {
     return (
       <>
         <View style={styles.list}>
           {trips.map((trip) => (
             <TripCard key={trip.id} trip={trip} today={today} />
           ))}
-          {loading ? <ActivityIndicator color={colors.accent} /> : null}
+          {loading ? <LoadingState label="Chargement de tes voyages…" /> : null}
+          {failed.length > 0 ? (
+            <ErrorState
+              title={failed.length > 1 ? 'Impossible de charger des voyages' : 'Impossible de charger un voyage'}
+              message={errorMessage(failed[0]!.error)}
+              onRetry={() => failed.forEach((query) => void query.refetch())}
+              retrying={failed.some((query) => query.isFetching)}
+            />
+          ) : null}
+          {trips.length === 0 && waiting && !loading && failed.length === 0 ? <OfflineState /> : null}
         </View>
         <View style={styles.card}>
           <View style={styles.cardBody}>

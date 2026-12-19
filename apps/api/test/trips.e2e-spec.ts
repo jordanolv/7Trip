@@ -52,6 +52,23 @@ describe('Trips (e2e)', () => {
     expect(titles).toContain('Vacances d’été entre potes');
   });
 
+  it('takes a visitor from no account to their first trip (CDC §15)', async () => {
+    // Without an account the app only shows what 7Trip does: nothing of anyone's trips.
+    await api().get('/v1/me/trips').expect(401);
+
+    const session = (
+      await api().post('/v1/auth/register').send({ email: newEmail(), password: newPassword(), displayName: 'Nouvelle' }).expect(201)
+    ).body as AuthResponse;
+    const auth = { Authorization: `Bearer ${session.accessToken}` };
+    await api().post('/v1/auth/verify-email').set(auth).send({ code: session.devEmailCode }).expect(200);
+    expect((await api().get('/v1/me/trips').set(auth).expect(200)).body).toEqual([]);
+
+    const first = (await api().post('/v1/trips').set(auth).send({ title: 'Mon premier voyage' }).expect(201)).body as TripDetail;
+    expect(first).toMatchObject({ myRole: 'ORGANIZER', destinations: [], startDate: null });
+    const list = (await api().get('/v1/me/trips').set(auth).expect(200)).body as TripSummary[];
+    expect(list.map((t) => t.id)).toEqual([first.id]);
+  });
+
   it('requires a verified email to create a trip', async () => {
     const res = await api()
       .post('/v1/auth/register')

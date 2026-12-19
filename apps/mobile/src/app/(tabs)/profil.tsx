@@ -11,6 +11,7 @@ import { Avatar } from '@/components/avatar';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { hitSlopFor } from '@/lib/a11y';
 import { ApiError } from '@/lib/api';
 
 export default function ProfilScreen() {
@@ -66,7 +67,7 @@ export default function ProfilScreen() {
             {user.email}
           </AppText>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/profil/nom')} style={styles.editButton}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/profil/nom')} hitSlop={hitSlopFor(40)} style={styles.editButton}>
           <AppText variant="label">Modifier</AppText>
         </Pressable>
       </View>

@@ -7,6 +7,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { EventIcon } from '@/events/event-visuals';
 import { useEvents } from '@/events/events-api';
+import { hitSlopFor } from '@/lib/a11y';
 
 /** The planning items, by date, in a sheet over a form: the one an expense or a document is for. */
 export function EventPicker({
@@ -38,7 +39,7 @@ export function EventPicker({
           <AppText variant="heading" style={styles.title}>
             Lier au planning
           </AppText>
-          <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={styles.side}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} hitSlop={hitSlopFor(36)} style={styles.side}>
             <Icon name="close" size={22} />
           </Pressable>
         </View>

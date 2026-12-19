@@ -13,16 +13,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { QueryState } from '@/components/query-states';
 import { Sheet } from '@/components/sheet';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { TimeField } from '@/components/ui/time-field';
 import { useCreateEvent } from '@/events/events-api';
 import { useOverlapWarning } from '@/events/use-overlap-warning';
-import { CategoryTile } from '@/ideas/idea-visuals';
+import { CategoryTile, IDEA_TEXTS } from '@/ideas/idea-visuals';
 import { useIdea } from '@/ideas/ideas-api';
+import { hitSlopFor } from '@/lib/a11y';
 import { haptics } from '@/lib/haptics';
 import { useAction } from '@/lib/use-action';
 import { useTrip } from '@/trips/trips-api';
@@ -35,7 +38,9 @@ export default function PlanifierIdeeScreen() {
   if (!idea.data) {
     return (
       <Sheet title="Ajouter au planning">
-        <AppText tone="secondary">{idea.isPending ? 'Chargement…' : idea.error?.message}</AppText>
+        <QueryState query={idea} texts={IDEA_TEXTS} layout="card">
+          {() => null}
+        </QueryState>
       </Sheet>
     );
   }
@@ -139,9 +144,9 @@ function Planifier({ tripId, idea }: { tripId: string; idea: Idea }) {
           </View>
         ) : null}
         {error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {error.message}
-          </AppText>
+          </FormError>
         ) : null}
       </View>
 
@@ -160,9 +165,9 @@ function Planifier({ tripId, idea }: { tripId: string; idea: Idea }) {
       </View>
 
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
       <Button
         title={`Ajouter au ${weekdayShort(day)}. ${formatDayMonth(day)}`}
@@ -177,6 +182,7 @@ function Planifier({ tripId, idea }: { tripId: string; idea: Idea }) {
 function Choice({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable
+      hitSlop={hitSlopFor(40)}
       accessibilityRole="radio"
       accessibilityState={{ checked: active }}
       onPress={onPress}

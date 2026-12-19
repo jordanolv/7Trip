@@ -8,6 +8,7 @@ import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { useAction } from '@/lib/use-action';
 import { TripForm, cleanDestinations, type TripFormValues } from '@/trips/trip-form';
@@ -20,7 +21,7 @@ import { useTripId } from '@/trips/use-trip-id';
 
 export default function ModifierVoyageScreen() {
   const query = useTrip(useTripId());
-  return <TripQueryState query={query}>{(trip) => <ModifierVoyage trip={trip} />}</TripQueryState>;
+  return <TripQueryState query={query} keepData>{(trip) => <ModifierVoyage trip={trip} />}</TripQueryState>;
 }
 
 /** Everything about the trip in one place: details, colour and icon, and deletion. */
@@ -93,9 +94,9 @@ function ModifierVoyage({ trip }: { trip: TripDetail }) {
         </Pressable>
 
         {save.error ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {save.error}
-          </AppText>
+          </FormError>
         ) : null}
       </FormScreen>
     </>

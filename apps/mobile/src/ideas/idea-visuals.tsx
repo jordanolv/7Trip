@@ -3,6 +3,8 @@ import { colors, fontFamily, radii, tripIconPaths } from '@7trip/ui-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import type { QueryStateTexts } from '@/components/query-states';
+
 /** The idea bulb, for uncategorised ideas. */
 const BULB = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z';
 
@@ -70,3 +72,10 @@ export function ideaMeta(idea: Idea): string | null {
   const parts = [idea.category ? IDEA_CATEGORY_LABELS[idea.category] : null, idea.cost].filter(Boolean);
   return parts.length ? parts.join(' · ') : idea.place;
 }
+
+/** Loading, error and not-found texts of the screens that open one idea. */
+export const IDEA_TEXTS: QueryStateTexts = {
+  loading: 'Chargement de l’idée…',
+  error: 'Impossible de charger l’idée',
+  notFound: { title: 'Idée introuvable', message: 'Elle a peut-être été supprimée.' },
+};

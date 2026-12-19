@@ -1,12 +1,14 @@
 import { colors, spacing } from '@7trip/ui-tokens';
 import { router, type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ErrorState, isWaitingForNetwork, LoadingState, OfflineState } from '@/components/query-states';
 import { ScreenHeader } from '@/components/screen-header';
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { CategoryTile, ideaMeta } from '@/ideas/idea-visuals';
 import { useIdeas } from '@/ideas/ideas-api';
+import { errorMessage } from '@/lib/api';
 import { useTripId } from '@/trips/use-trip-id';
 
 /** "Partir d'une idée": the ideas not on the planning yet, retained ones first. */
@@ -21,8 +23,12 @@ export default function DepuisIdeeScreen() {
     <>
       <ScreenHeader mode="close" title="Partir d’une idée" />
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-        {ideas.isPending ? (
-          <ActivityIndicator color={colors.accent} />
+        {isWaitingForNetwork(ideas) ? (
+          <OfflineState />
+        ) : ideas.isPending ? (
+          <LoadingState label="Chargement des idées…" />
+        ) : ideas.isError && !ideas.data ? (
+          <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void ideas.refetch()} retrying={ideas.isFetching} />
         ) : unplanned.length === 0 ? (
           <AppText tone="secondary" style={styles.none}>
             Toutes les idées sont déjà au planning.

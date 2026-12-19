@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/segmented';
 import { CurrencyPicker } from '@/finances/currency-picker';
@@ -58,9 +59,9 @@ export function TripForm({
           style={[styles.titleInput, errors.title ? styles.inputError : null]}
         />
         {errors.title ? (
-          <AppText variant="caption" tone="danger">
+          <FormError>
             {errors.title}
-          </AppText>
+          </FormError>
         ) : (
           <AppText variant="caption" tone="secondary">
             C’est tout ce qu’il faut pour commencer. Le reste peut se décider plus tard, même par sondage avec ton groupe.
@@ -100,9 +101,9 @@ export function TripForm({
             <DateField label="Au" value={values.endDate} minimumDate={values.startDate} onChange={(date) => set('endDate', date)} />
           </View>
           {errors.endDate ? (
-            <AppText variant="caption" tone="danger" style={styles.rowPadding}>
+            <FormError style={styles.rowPadding}>
               {errors.endDate}
-            </AppText>
+            </FormError>
           ) : null}
           <View style={styles.separator} />
           <View style={styles.row}>

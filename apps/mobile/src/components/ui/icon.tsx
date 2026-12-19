@@ -95,6 +95,7 @@ const icons = {
       <Path d="M12 7v5l3 2" />
     </>
   ),
+  offline: <Path d="M22.6 17A5 5 0 0 0 18 10h-1.3a8 8 0 0 0-7-6M5 5a8 8 0 0 0 4 15h9a5 5 0 0 0 1.7-.3M1 1l22 22" />,
   alert: <Path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />,
   ticket: <Path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10" />,
   lock: <Path d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3" />,

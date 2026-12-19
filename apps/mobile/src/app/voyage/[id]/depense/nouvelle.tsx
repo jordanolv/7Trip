@@ -4,10 +4,11 @@ import { colors, spacing } from '@7trip/ui-tokens';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { isWaitingForNetwork } from '@/components/query-states';
 import { FormScreen } from '@/components/form-screen';
 import { ScreenHeader } from '@/components/screen-header';
-import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { useEvent } from '@/events/events-api';
 import { ExpenseForm, expenseFormErrors, expenseRequest, newExpenseForm, type ExpenseFormValues } from '@/finances/expense-form';
 import { expensePeople, myParticipantId } from '@/finances/expense-people';
@@ -26,7 +27,7 @@ export default function NouvelleDepenseScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Nouvelle dépense" />
-      <TripQueryState query={trip}>
+      <TripQueryState query={trip} keepData>
         {(data) => (evenement ? <FromEvent trip={data} eventId={evenement} /> : <NouvelleDepense trip={data} event={null} />)}
       </TripQueryState>
     </>
@@ -36,7 +37,8 @@ export default function NouvelleDepenseScreen() {
 function FromEvent({ trip, eventId }: { trip: TripDetail; eventId: string }) {
   const event = useEvent(trip.id, eventId);
   // Deleted meanwhile: a plain new expense.
-  if (event.isPending) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
+  // Offline it is not waited for: the form opens unlinked (and saving waits for the network anyway).
+  if (event.isPending && !isWaitingForNetwork(event)) return <ActivityIndicator color={colors.accent} style={styles.loading} />;
   return <NouvelleDepense trip={trip} event={event.data ?? null} />;
 }
 
@@ -60,9 +62,9 @@ function NouvelleDepense({ trip, event }: { trip: TripDetail; event: TripEvent |
     <FormScreen footer={<Button title="Ajouter la dépense" loading={submit.loading} onPress={() => void submit.run()} />}>
       <ExpenseForm values={values} onChange={setValues} errors={{ ...submit.fieldErrors, ...errors }} people={people} meId={meId} tripId={trip.id} baseCurrency={trip.baseCurrency} autoFocus />
       {submit.error ? (
-        <AppText variant="caption" tone="danger">
+        <FormError>
           {submit.error}
-        </AppText>
+        </FormError>
       ) : null}
     </FormScreen>
   );

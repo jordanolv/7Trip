@@ -19,3 +19,16 @@ Chaque étape se termine par quelque chose d'utilisable et de testé. Les écran
 
 Les étapes 4 à 7 sont assez indépendantes une fois l'étape 3 terminée : leur ordre peut changer
 selon les priorités.
+
+## Étape 9 — couverture des critères du §15
+
+| Critère du §15 | Couvert par |
+|---|---|
+| Découvrir sans compte, puis se connecter pour créer son premier voyage | `apps/api/test/trips.e2e-spec.ts` (parcours du visiteur, authentification, email vérifié). L'écran Visiteur lui-même : à vérifier sur téléphone. |
+| Voyage sans date ni destination créé et partagé ; invité qui vote sans inscription | `trips.e2e-spec.ts` (titre seul), `participants.e2e-spec.ts` (lien), `guests.e2e-spec.ts`, `polls.e2e-spec.ts` (vote invité). |
+| Sondage à choix multiple, lien partagé qui respecte les droits | `polls.e2e-spec.ts`, `packages/shared/src/polls.test.ts`. |
+| Idée planifiée, déplanifiée puis replanifiée sans perte | `events.e2e-spec.ts`. |
+| Deux activités qui se chevauchent, avertissement si participant commun | `events.e2e-spec.ts` (acceptées), `packages/shared/src/events.test.ts` (`findOverlaps`, `overlapMessage`). |
+| Coût personnel, avance et remboursement distincts, payeur non bénéficiaire | `expenses.e2e-spec.ts`, `packages/shared/src/finance.test.ts`. |
+| Document privé invisible aux autres ; document hors ligne lisible sans réseau | `documents.e2e-spec.ts` (privé). **Hors ligne : pas de test automatique** (logique dans l'app mobile, sans harnais de test) ; à vérifier sur téléphone. |
+| Tableau de bord : actions utiles au bon moment, sans blocs vides | `packages/shared/src/dashboard.test.ts` (journée, en cours, à venir). **Choix des blocs : pas de test automatique** (dans l'écran mobile) ; à vérifier sur téléphone. |

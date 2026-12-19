@@ -3,6 +3,7 @@ import { forwardRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { AppText } from './app-text';
+import { FormError } from './form-error';
 
 export interface TextFieldProps extends TextInputProps {
   label: string;
@@ -20,11 +21,16 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
 
   return (
     <View style={styles.wrapper}>
-      <AppText variant="label">{label}</AppText>
+      {/* The field carries the label itself: read once, with it. */}
+      <AppText variant="label" accessibilityElementsHidden importantForAccessibility="no">
+        {label}
+      </AppText>
       <View style={[styles.field, { borderColor }]}>
         <TextInput
           ref={ref}
           accessibilityLabel={label}
+          // Read with the field when it is focused again, after the error was announced once.
+          accessibilityHint={error ?? hint}
           placeholderTextColor={colors.inkSecondary}
           secureTextEntry={secureTextEntry && !revealed}
           onFocus={(event) => {
@@ -50,9 +56,7 @@ export const TextField = forwardRef<TextInputInstance, TextFieldProps>(function 
         ) : null}
       </View>
       {error ? (
-        <AppText variant="caption" tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </AppText>
+        <FormError>{error}</FormError>
       ) : hint ? (
         <AppText variant="caption" tone="secondary">
           {hint}

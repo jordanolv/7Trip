@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { apiRequest } from '@/lib/api';
@@ -87,9 +88,9 @@ export default function ConnexionScreen() {
             onSubmitEditing={() => void action.run()}
           />
           {action.error ? (
-            <AppText variant="caption" tone="danger">
+            <FormError>
               {action.error}
-            </AppText>
+            </FormError>
           ) : null}
           <Button title="Continuer" loading={action.loading} onPress={() => void action.run()} />
 

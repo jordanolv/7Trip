@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { TextField } from '@/components/ui/text-field';
+import { hitSlopFor } from '@/lib/a11y';
 import { PlaceField } from '@/places/place-field';
 
 import { CategoryIcon } from './idea-visuals';
@@ -69,6 +70,7 @@ export function IdeaForm({
             const active = values.category === category;
             return (
               <Pressable
+                hitSlop={hitSlopFor(40)}
                 key={category}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: active }}
