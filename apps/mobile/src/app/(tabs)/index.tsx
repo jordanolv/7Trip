@@ -152,7 +152,7 @@ function SignedInContent({
       ) : trips.isPending ? (
         <LoadingState label="Chargement de tes voyages…" skeleton="cards" />
       ) : trips.isError && !trips.data ? (
-        <ErrorState title="Impossible de charger tes voyages" message={errorMessage(trips.error)} onRetry={() => void trips.refetch()} />
+        <ErrorState title="Impossible de charger tes voyages" message={errorMessage(trips.error)} onRetry={() => void trips.refetch()} retrying={trips.isFetching} />
       ) : trips.data.length === 0 ? (
         <View style={styles.card}>
           <RouteIllustration />
@@ -210,8 +210,11 @@ function VisitorContent() {
   );
   // Offline, a trip never loaded on this device waits for the network: no endless spinner.
   const loading = guestTrips.some((query) => query.isPending && !isWaitingForNetwork(query));
+  // Guest trips this device has a session for but cannot show: offline with no saved copy, or failed.
+  const waiting = guestTrips.some(isWaitingForNetwork);
+  const failed = guestTrips.filter((query) => query.isError && !query.data);
 
-  if (trips.length > 0 || loading) {
+  if (trips.length > 0 || loading || waiting || failed.length > 0) {
     return (
       <>
         <View style={styles.list}>
@@ -219,6 +222,15 @@ function VisitorContent() {
             <TripCard key={trip.id} trip={trip} today={today} />
           ))}
           {loading ? <LoadingState label="Chargement de tes voyages…" /> : null}
+          {failed.length > 0 ? (
+            <ErrorState
+              title={failed.length > 1 ? 'Impossible de charger des voyages' : 'Impossible de charger un voyage'}
+              message={errorMessage(failed[0]!.error)}
+              onRetry={() => failed.forEach((query) => void query.refetch())}
+              retrying={failed.some((query) => query.isFetching)}
+            />
+          ) : null}
+          {trips.length === 0 && waiting && !loading && failed.length === 0 ? <OfflineState /> : null}
         </View>
         <View style={styles.card}>
           <View style={styles.cardBody}>

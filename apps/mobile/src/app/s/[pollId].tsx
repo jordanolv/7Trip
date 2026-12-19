@@ -27,7 +27,7 @@ export default function PollLinkScreen() {
   if (poll.isError) {
     return (
       <Sheet title="Sondage">
-        <ErrorState title="Impossible d’ouvrir le sondage" message={errorMessage(poll.error)} onRetry={() => void poll.refetch()} />
+        <ErrorState title="Impossible d’ouvrir le sondage" message={errorMessage(poll.error)} onRetry={() => void poll.refetch()} retrying={poll.isFetching} />
       </Sheet>
     );
   }

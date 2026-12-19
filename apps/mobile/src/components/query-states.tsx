@@ -70,12 +70,15 @@ export function ErrorState({
   title,
   message,
   onRetry,
+  retrying,
   action,
   layout = 'card',
 }: {
   title: string;
   message: string;
   onRetry?: () => void;
+  /** The new attempt is under way (`query.isFetching`): the button shows it is working. */
+  retrying?: boolean;
   /** Replaces the retry button, when trying again cannot help (not found). */
   action?: ReactNode;
   layout?: Layout;
@@ -92,7 +95,7 @@ export function ErrorState({
       <AppText tone="secondary" style={layout === 'center' && styles.centerText}>
         {message}
       </AppText>
-      {action ?? (onRetry ? <Button title="Réessayer" variant="secondary" onPress={onRetry} style={styles.button} /> : null)}
+      {action ?? (onRetry ? <Button title="Réessayer" variant="secondary" loading={retrying} onPress={onRetry} style={styles.button} /> : null)}
     </View>
   );
 }
@@ -170,7 +173,15 @@ export function QueryState<T>({
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (isWaitingForNetwork(query)) return <OfflineState layout={layout} />;
   if (query.isPending) return <LoadingState label={texts.loading} layout={layout} skeleton={skeleton} />;
-  return <ErrorState title={texts.error} message={errorMessage(query.error)} onRetry={() => void query.refetch()} layout={layout} />;
+  return (
+    <ErrorState
+      title={texts.error}
+      message={errorMessage(query.error)}
+      onRetry={() => void query.refetch()}
+      retrying={query.isFetching}
+      layout={layout}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

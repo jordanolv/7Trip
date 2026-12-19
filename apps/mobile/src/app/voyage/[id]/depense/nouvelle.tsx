@@ -27,7 +27,7 @@ export default function NouvelleDepenseScreen() {
   return (
     <>
       <ScreenHeader mode="close" title="Nouvelle dépense" />
-      <TripQueryState query={trip}>
+      <TripQueryState query={trip} keepData>
         {(data) => (evenement ? <FromEvent trip={data} eventId={evenement} /> : <NouvelleDepense trip={data} event={null} />)}
       </TripQueryState>
     </>

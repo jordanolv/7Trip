@@ -83,6 +83,7 @@ export default function PartagerSondageScreen() {
             void poll.refetch();
             void trip.refetch();
           }}
+          retrying={poll.isFetching || trip.isFetching}
         />
       ) : [poll, trip, invitation].some(isWaitingForNetwork) ? (
         <OfflineState />

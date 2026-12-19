@@ -96,7 +96,7 @@ export default function IdeesScreen() {
       ) : ideas.isPending ? (
         <LoadingState label="Chargement des idées…" />
       ) : ideas.isError && !ideas.data ? (
-        <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void refresh()} />
+        <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void refresh()} retrying={ideas.isFetching} />
       ) : all.length === 0 ? (
         <EmptyState icon="idea" title="Aucune idée pour l’instant" text="Une activité, un resto, une plage… Note-la ici : le groupe la verra, et elle pourra rejoindre le planning.">
           <Button title="Proposer une idée" onPress={propose} icon={<Icon name="plus" color={colors.surface} size={20} />} />

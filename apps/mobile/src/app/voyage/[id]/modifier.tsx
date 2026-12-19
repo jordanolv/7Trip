@@ -21,7 +21,7 @@ import { useTripId } from '@/trips/use-trip-id';
 
 export default function ModifierVoyageScreen() {
   const query = useTrip(useTripId());
-  return <TripQueryState query={query}>{(trip) => <ModifierVoyage trip={trip} />}</TripQueryState>;
+  return <TripQueryState query={query} keepData>{(trip) => <ModifierVoyage trip={trip} />}</TripQueryState>;
 }
 
 /** Everything about the trip in one place: details, colour and icon, and deletion. */

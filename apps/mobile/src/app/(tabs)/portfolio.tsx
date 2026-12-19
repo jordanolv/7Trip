@@ -50,7 +50,7 @@ export default function PortfolioScreen() {
   } else if (trips.isPending) {
     body = <LoadingState label="Chargement de ton portfolio…" />;
   } else if (trips.isError && !trips.data) {
-    body = <ErrorState title="Impossible de charger ton portfolio" message={errorMessage(trips.error)} onRetry={() => void refresh()} />;
+    body = <ErrorState title="Impossible de charger ton portfolio" message={errorMessage(trips.error)} onRetry={() => void refresh()} retrying={trips.isFetching} />;
   } else if (portfolio.trips.length === 0) {
     body = (
       <Card

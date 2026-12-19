@@ -83,7 +83,7 @@ export default function DocumentsScreen() {
         ) : documents.isPending ? (
           <LoadingState label="Chargement des documents…" />
         ) : documents.isError && !documents.data ? (
-          <ErrorState title="Impossible de charger les documents" message={errorMessage(documents.error)} onRetry={() => void refetch()} />
+          <ErrorState title="Impossible de charger les documents" message={errorMessage(documents.error)} onRetry={() => void refetch()} retrying={documents.isFetching} />
         ) : all.length === 0 ? (
           <EmptyState icon="folder" title="Aucun document pour l’instant" text="Billets, réservations, assurance… Garde-les ici, pour toi seul ou pour tout le groupe.">
             <Button title="Ajouter un document" onPress={add} icon={<Icon name="plus" color={colors.surface} size={20} />} />

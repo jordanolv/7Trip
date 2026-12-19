@@ -42,7 +42,7 @@ function Preview({ code, pollId }: { code: string; pollId?: string }) {
   if (preview.error instanceof ApiError && preview.error.status === 404) return <Invalid />;
   return (
     <Sheet title="Invitation">
-      <ErrorState title="Impossible d’ouvrir l’invitation" message={errorMessage(preview.error)} onRetry={() => void preview.refetch()} />
+      <ErrorState title="Impossible d’ouvrir l’invitation" message={errorMessage(preview.error)} onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
     </Sheet>
   );
 }

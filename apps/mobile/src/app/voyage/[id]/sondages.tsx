@@ -45,7 +45,7 @@ export default function SondagesScreen() {
         ) : polls.isPending ? (
           <LoadingState label="Chargement des sondages…" />
         ) : polls.isError && !polls.data ? (
-          <ErrorState title="Impossible de charger les sondages" message={errorMessage(polls.error)} onRetry={() => void refetch()} />
+          <ErrorState title="Impossible de charger les sondages" message={errorMessage(polls.error)} onRetry={() => void refetch()} retrying={polls.isFetching} />
         ) : all.length === 0 ? (
           <EmptyState icon="poll" title="Aucun sondage pour l’instant" text="La destination, les dates, le resto du soir… Pose la question au groupe : chacun vote, et tu décides ensuite." />
         ) : (

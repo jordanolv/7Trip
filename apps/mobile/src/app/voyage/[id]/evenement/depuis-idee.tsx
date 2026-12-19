@@ -28,7 +28,7 @@ export default function DepuisIdeeScreen() {
         ) : ideas.isPending ? (
           <LoadingState label="Chargement des idées…" />
         ) : ideas.isError && !ideas.data ? (
-          <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void ideas.refetch()} />
+          <ErrorState title="Impossible de charger les idées" message={errorMessage(ideas.error)} onRetry={() => void ideas.refetch()} retrying={ideas.isFetching} />
         ) : unplanned.length === 0 ? (
           <AppText tone="secondary" style={styles.none}>
             Toutes les idées sont déjà au planning.

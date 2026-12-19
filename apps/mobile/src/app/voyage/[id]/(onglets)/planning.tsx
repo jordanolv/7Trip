@@ -108,7 +108,7 @@ export default function PlanningScreen() {
       ) : events.isPending ? (
         <LoadingState label="Chargement du planning…" />
       ) : events.isError && !events.data ? (
-        <ErrorState title="Impossible de charger le planning" message={errorMessage(events.error)} onRetry={() => void events.refetch()} />
+        <ErrorState title="Impossible de charger le planning" message={errorMessage(events.error)} onRetry={() => void events.refetch()} retrying={events.isFetching} />
       ) : days.length === 0 ? (
         <EmptyState icon="calendar" title="Rien au planning pour l’instant" text="Une visite, un resto, un train, l’hôtel… Ajoute un événement, ou planifie une idée depuis la boîte à idées.">
           <Button title="Ajouter un événement" onPress={add} icon={<Icon name="plus" color={colors.surface} size={20} />} />

@@ -21,7 +21,7 @@ import { useTripId } from '@/trips/use-trip-id';
 
 export default function PersonnaliserScreen() {
   const query = useTrip(useTripId());
-  return <TripQueryState query={query}>{(trip) => <Personnaliser trip={trip} />}</TripQueryState>;
+  return <TripQueryState query={query} keepData>{(trip) => <Personnaliser trip={trip} />}</TripQueryState>;
 }
 
 function Personnaliser({ trip }: { trip: TripDetail }) {

@@ -100,6 +100,7 @@ export default function FinancesScreen() {
             refresh();
             void trip.refetch();
           }}
+          retrying={[expenses, balances, trip].some((query) => query.isFetching)}
         />
       ) : offline ? (
         <OfflineState />
@@ -109,7 +110,7 @@ export default function FinancesScreen() {
         budget.data && trip.data ? (
           <BudgetView trip={trip.data} budget={budget.data} />
         ) : budget.isError ? (
-          <ErrorState title="Impossible de charger ton budget" message={errorMessage(budget.error)} onRetry={refresh} />
+          <ErrorState title="Impossible de charger ton budget" message={errorMessage(budget.error)} onRetry={refresh} retrying={budget.isFetching} />
         ) : isWaitingForNetwork(budget) ? (
           <OfflineState />
         ) : (
